@@ -1,0 +1,28 @@
+import os, shutil, tempfile, unittest
+from fastapi.testclient import TestClient
+from api.main import app
+
+class ApiTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, tmp)
+        os.environ.update(DATA_DIR=tmp, EXAMINER_TOKEN="ex", VIEWER_TOKEN="vw")
+        self.c = TestClient(app)
+        self.ex = {"Authorization": "Bearer ex"}
+        self.vw = {"Authorization": "Bearer vw"}
+
+    def test_flow(self):
+        body = {"title": "synthetic", "examiner": "tester"}
+        self.assertEqual(self.c.post("/api/v1/cases", json=body).status_code, 401)
+        self.assertEqual(self.c.post("/api/v1/cases", json=body, headers=self.vw).status_code, 403)
+        cid = self.c.post("/api/v1/cases", json=body, headers=self.ex).json()["case_id"]
+        url = f"/api/v1/cases/{cid}"
+        send = lambda: self.c.post(f"{url}/files", headers=self.ex, data={"source_type": "syslog"},
+                                   files={"file": ("../synthetic_a.log", b"synthetic\n")})
+        self.assertEqual(send().json()["name"], "synthetic_a.log")
+        self.assertEqual(send().json()["error"]["code"], "duplicate_file")
+        self.assertEqual(len(self.c.get(f"{url}/manifest", headers=self.vw).json()["files"]), 1)
+        self.assertTrue(self.c.post(f"{url}/verify", headers=self.ex).json()["valid"])
+        page = self.c.get(f"{url}/custody?limit=2", headers=self.vw).json()
+        self.assertEqual((len(page["items"]), page["next_cursor"]), (2, "2"))
+        self.assertEqual(self.c.get("/api/v1/cases/nope", headers=self.ex).status_code, 404)

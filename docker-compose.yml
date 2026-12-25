@@ -1,0 +1,10 @@
+services:
+  api:
+    build: .
+    user: "${APP_UID}:${APP_GID}"
+    ports: ["127.0.0.1:8000:8000"]
+    environment:
+      EXAMINER_TOKEN: ${EXAMINER_TOKEN:?set in .env}
+      VIEWER_TOKEN: ${VIEWER_TOKEN:?set in .env}
+      DATA_DIR: /app/data
+    volumes: ["./data:/app/data"]

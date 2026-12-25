@@ -1,0 +1,5 @@
+# Disclosure
+- AI: Claude (Anthropic) wrote the first version of engine/custody.py, engine/vault.py and tests/test_vault.py.
+- Libraries: Python standard library, FastAPI, Uvicorn, python-multipart, httpx (tests).
+- AI: Claude also wrote api/main.py and tests/test_api.py.
+- Datasets: none yet.
