@@ -4,3 +4,4 @@
 - AI: Claude also wrote api/main.py and tests/test_api.py.
 - Datasets: none yet.
 - Web: Next.js, React, Tailwind CSS, TypeScript. Claude also wrote the first web shell (web/).
+- AI: Claude wrote the first version of engine/parsers/winjson.py and its tests.
