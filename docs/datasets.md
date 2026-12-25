@@ -1,6 +1,7 @@
 # Datasets
 Source: https://github.com/OTRF/Security-Datasets (kept outside this repo)
 Commit: d9d40ef123d2c87d5d3df28c96bcab4f0faccc87
+Licence: MIT, Copyright (c) 2021 Open Threat Research Forge
 
 | Set | Use | Checked |
 |---|---|---|
