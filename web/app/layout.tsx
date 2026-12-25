@@ -1,6 +1,6 @@
 import "./globals.css";
 
-export const metadata = { title: "PS-08" };
+export const metadata = { title: "Ghatnakram" };
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (

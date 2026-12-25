@@ -7,7 +7,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
 from engine import vault
 
-app = FastAPI(title="PS-08", version="0.1.0")
+app = FastAPI(title="Ghatnakram", version="0.1.0")
 FILE_COLS = ("file_id", "case_id", "name", "size_bytes", "sha256", "source_type",
              "host", "declared_tz", "acquired_how", "received_at")
 

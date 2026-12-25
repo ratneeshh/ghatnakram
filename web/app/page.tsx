@@ -69,7 +69,7 @@ export default function Home() {
 
   return (
     <main className="space-y-6">
-      <h1 className="text-xl font-bold">PS-08 evidence vault</h1>
+      <h1 className="text-xl font-bold">Ghatnakram evidence vault</h1>
       <div className="flex gap-2">
         <input className={box} type="password" placeholder="Token" value={token}
           onChange={(e) => { setToken(e.target.value); setOpen(null); setCases([]); }} />
