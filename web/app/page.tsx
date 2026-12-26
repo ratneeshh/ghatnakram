@@ -1,5 +1,6 @@
 "use client";
 import { FormEvent, useState } from "react";
+import Timeline from "./timeline";
 
 type Case = { case_id: string; title: string; examiner: string; file_count: number };
 type Evidence = { file_id: string; name: string; size_bytes: number; sha256: string; source_type: string };
@@ -113,6 +114,7 @@ export default function Home() {
               </li>
             ))}
           </ul>
+          <Timeline key={open.case_id} api={api} caseId={open.case_id} files={files} />
         </section>
       )}
     </main>

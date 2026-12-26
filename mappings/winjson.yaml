@@ -1,5 +1,6 @@
 source_type: winjson
-version: 2
+version: 3
+fallback_map: {host: Hostname}   # for events with no entry
 schema: ocsf-1.9.0
 # Used for events with no entry below, so they still appear on the timeline.
 fallback_time: {field: EventTime, zone: declared, precision_ms: 1000}

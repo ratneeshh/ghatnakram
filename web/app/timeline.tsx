@@ -1,0 +1,68 @@
+"use client";
+import { useState } from "react";
+
+type Api = (path: string, init?: RequestInit) => Promise<any>;
+const box = "rounded border px-2 py-1";
+// Show direction-override characters, which attackers use to disguise file names.
+const show = (s: unknown) => String(s ?? "").replace(/[\u202a-\u202e\u2066-\u2069]/g,
+  (c) => `⟨U+${c.charCodeAt(0).toString(16).toUpperCase()}⟩`);
+
+export default function Timeline({ api, caseId, files }:
+  { api: Api; caseId: string; files: { file_id: string; name: string }[] }) {
+  const [events, setEvents] = useState<any[]>([]);
+  const [host, setHost] = useState("");
+  const [at, setAt] = useState(0);
+  const [next, setNext] = useState<string | null>(null);
+  const [raw, setRaw] = useState<any>(null);
+  const [note, setNote] = useState("");
+
+  const run = (task: () => Promise<void>) => task().catch((e) => setNote(e.message));
+  const load = (cursor: number) => run(async () => {
+    const page = await api(`/cases/${caseId}/events?limit=50&cursor=${cursor}&host=${encodeURIComponent(host)}`);
+    setEvents(page.items); setAt(cursor); setNext(page.next_cursor); setRaw(null);
+  });
+  const parse = (fileId: string) => run(async () => {
+    let job = await api(`/files/${fileId}/parse`, { method: "POST" });
+    while (job.state === "running") {
+      setNote("Parsing…");
+      await new Promise((r) => setTimeout(r, 2000));
+      job = await api(`/jobs/${job.job_id}`);
+    }
+    setNote(job.error ?? `read ${job.read} = mapped ${job.mapped} + unmapped ${job.unmapped} + rejected ${job.rejected}`);
+    if (!job.error) await load(0);
+  });
+
+  return (
+    <div className="space-y-2 border-t pt-3">
+      {files.map((f) => (
+        <button key={f.file_id} className={box} onClick={() => parse(f.file_id)}>Parse {show(f.name)}</button>
+      ))}
+      <div className="flex gap-2">
+        <input className={box} placeholder="Host (exact)" value={host} onChange={(e) => setHost(e.target.value)} />
+        <button className={box} onClick={() => load(0)}>Show timeline</button>
+        <button className={box} disabled={at === 0} onClick={() => load(Math.max(0, at - 50))}>Previous</button>
+        <button className={box} disabled={!next} onClick={() => load(Number(next))}>Next</button>
+      </div>
+      {note && <p className="break-all">{note}</p>}
+      {raw && (
+        <div className="rounded border p-2 text-xs">
+          <p>{raw.locator} · SHA-256 {raw.record_sha256}</p>
+          <pre className="max-h-64 overflow-auto whitespace-pre-wrap break-all">{show(raw.raw)}</pre>
+        </div>
+      )}
+      <table className="w-full text-left text-xs">
+        <tbody>
+          {events.map((e) => (
+            <tr key={e.event_id} className="cursor-pointer border-t align-top"
+              onClick={() => run(async () => setRaw(await api(`/events/${e.event_id}/raw`)))}>
+              <td className="pr-2">{e.time_utc_uncorrected}</td>
+              <td className="pr-2">{show(e.host)}</td>
+              <td className="pr-2">{e.class_name}</td>
+              <td className="break-all">{show(e["process.command_line"] ?? e["process.path"] ?? e["dst.ip"])}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}

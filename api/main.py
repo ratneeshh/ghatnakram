@@ -5,6 +5,7 @@ from fastapi import Depends, FastAPI, File, Form, Header, Query, Request, Upload
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel, Field
+from api import events
 from engine import vault
 
 app = FastAPI(title="Ghatnakram", version="0.1.0")
@@ -131,3 +132,5 @@ def get_custody(path: Path = Depends(case_path), limit: int = Query(100, ge=1, l
         r["detail"] = json.loads(r["detail"])
     more = len(rows) > limit
     return {"items": rows[:limit], "next_cursor": str(rows[limit - 1]["seq"]) if more else None}
+
+events.register(app, ApiError, role, examiner, case_path, data_dir)

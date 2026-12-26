@@ -7,3 +7,4 @@
 - AI: Claude wrote the first version of engine/parsers/winjson.py and its tests.
 - AI: Claude wrote the first version of engine/normalize, mappings/winjson.yaml and their tests. PyYAML added.
 - AI: Claude wrote the first version of engine/ingest.py and its test. DuckDB and PyArrow added.
+- AI: Claude wrote api/events.py and web/app/timeline.tsx.

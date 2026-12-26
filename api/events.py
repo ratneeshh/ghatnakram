@@ -1,0 +1,107 @@
+"""Parse, job, event, raw-record and coverage routes."""
+import hashlib
+import json
+
+import duckdb
+from fastapi import BackgroundTasks, Depends, Query
+
+from engine import custody, ingest, vault
+
+def register(app, ApiError, role, examiner, case_path, data_dir):
+    running = set()  # file ids being parsed by this server
+
+    def rows(path, sql, args=()):
+        if not (path / "events.duckdb").is_file():
+            return []
+        db = duckdb.connect(str(path / "events.duckdb"), config={"memory_limit": "1GB"})
+        try:
+            return db.execute(sql, list(args)).fetchall()
+        finally:
+            db.close()
+
+    def find(sql, args, code):
+        """Ids in these routes carry no case, so look through the cases."""
+        for db_file in data_dir().glob("*/case.db"):
+            with vault.open_db(db_file.parent) as db:
+                db.execute(ingest.JOB)
+                row = db.execute(sql, args).fetchone()
+            if row:
+                return db_file.parent, row
+        raise ApiError(404, code, "Not found.")
+
+    def find_event(event_id):
+        for db_file in data_dir().glob("*/events.duckdb"):
+            found = rows(db_file.parent, "SELECT file_id, line, data FROM event WHERE event_id=?",
+                         [event_id])
+            if found:
+                return db_file.parent, found[0]
+        raise ApiError(404, "event_not_found", "No such event.")
+
+    def work(file_id, job):
+        try:
+            ingest.run(*job)
+        finally:
+            running.discard(file_id)
+
+    @app.post("/api/v1/files/{file_id}/parse", status_code=202)
+    def parse(file_id: str, tasks: BackgroundTasks, who: str = Depends(examiner)):
+        path, _ = find("SELECT 1 FROM evidence_file WHERE file_id=?", (file_id,), "file_not_found")
+        if file_id in running:
+            raise ApiError(409, "job_running", "This file is already being parsed.")
+        running.add(file_id)
+        try:
+            job = ingest.start(path, file_id, who)
+        except ValueError as e:
+            running.discard(file_id)
+            code = "hash_mismatch" if "hash mismatch" in str(e) else "cannot_parse"
+            raise ApiError(409, code, str(e))
+        tasks.add_task(work, file_id, job)
+        return {"job_id": job[0], "file_id": file_id, "state": "running"}
+
+    @app.get("/api/v1/jobs/{job_id}", dependencies=[Depends(role)])
+    def get_job(job_id: str):
+        _, row = find("SELECT * FROM job WHERE job_id=?", (job_id,), "job_not_found")
+        keys = ("job_id", "file_id", "state", "read", "mapped", "unmapped", "rejected", "error")
+        return dict(zip(keys, row))
+
+    @app.get("/api/v1/cases/{case_id}/events", dependencies=[Depends(role)])
+    def list_events(path=Depends(case_path), host: str = "", user: str = "", source_type: str = "",
+                    start: str = Query("", alias="from"), to: str = "", q: str = "",
+                    limit: int = Query(100, ge=1, le=1000), cursor: int = Query(0, ge=0)):
+        filters = [("host = ?", host), ("user_name = ?", user), ("source_type = ?", source_type),
+                   ("time_utc >= ?", start), ("time_utc <= ?", to), ("contains(data, ?)", q)]
+        used = [(sql, value) for sql, value in filters if value]
+        where = "WHERE " + " AND ".join(sql for sql, _ in used) if used else ""
+        found = rows(path, f"SELECT data FROM event {where} ORDER BY time_utc, source_type, "
+                     "file_id, line LIMIT ? OFFSET ?", [v for _, v in used] + [limit + 1, cursor])
+        items = [json.loads(r[0]) for r in found[:limit]]
+        for item in items:
+            item.pop("unmapped", None)
+        return {"items": items, "next_cursor": str(cursor + limit) if len(found) > limit else None}
+
+    @app.get("/api/v1/events/{event_id}", dependencies=[Depends(role)])
+    def get_event(event_id: str):
+        return json.loads(find_event(event_id)[1][2])
+
+    @app.get("/api/v1/events/{event_id}/raw")
+    def get_raw(event_id: str, who: str = Depends(role)):
+        path, (file_id, line, _) = find_event(event_id)
+        raw, sha = rows(path, "SELECT raw, record_sha256 FROM raw_record WHERE file_id=? AND line=?",
+                        [file_id, line])[0]
+        if hashlib.sha256(raw).hexdigest() != sha:
+            raise ApiError(409, "hash_mismatch", "Stored record does not match its hash.")
+        with vault.open_db(path) as db:
+            custody.append(db, who, "record.viewed", event_id, actor=who)
+        return {"event_id": event_id, "file_id": file_id, "locator": f"line:{line}",
+                "record_sha256": sha, "raw": raw.decode("utf-8", "replace"), "verified": True}
+
+    @app.get("/api/v1/cases/{case_id}/coverage", dependencies=[Depends(role)])
+    def coverage(path=Depends(case_path)):
+        found = rows(path, """SELECT r.file_id, COUNT(*), COUNT(j.line),
+              COUNT(e.line) FILTER (WHERE e.class_name <> 'Unmapped'),
+              COUNT(e.line) FILTER (WHERE e.class_name = 'Unmapped'),
+              MIN(e.time_utc), MAX(e.time_utc)
+            FROM raw_record r LEFT JOIN event e USING (file_id, line)
+            LEFT JOIN reject j USING (file_id, line) GROUP BY r.file_id""")
+        keys = ("file_id", "read", "rejected", "mapped", "unmapped", "first", "last")
+        return {"items": [dict(zip(keys, r)) for r in found], "next_cursor": None}

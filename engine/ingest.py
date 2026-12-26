@@ -78,7 +78,8 @@ def _load(case_dir, file_id, sha, source_type, offset):
         db.close()  # an uncommitted transaction is rolled back
     return counts
 
-def parse_file(case_dir, file_id, actor):
+def start(case_dir, file_id, actor):
+    """Check the file and record a running job. Returns what run() needs."""
     with vault.open_db(case_dir) as db:
         row = db.execute("SELECT sha256, source_type, declared_tz FROM evidence_file "
                          "WHERE file_id=?", (file_id,)).fetchone()
@@ -97,9 +98,13 @@ def parse_file(case_dir, file_id, actor):
         db.execute("INSERT INTO job(job_id, file_id, state) VALUES (?,?,'running')",
                    (job_id, file_id))
         custody.append(db, actor, "parse.started", file_id, {"job_id": job_id})
+    return job_id, (case_dir, file_id, sha, source_type, offset), actor
+
+def run(job_id, args, actor):
+    case_dir, file_id = args[:2]
     job = {"job_id": job_id, "file_id": file_id, "state": "failed", "error": None}
     try:
-        job.update(_load(case_dir, file_id, sha, source_type, offset), state="succeeded")
+        job.update(_load(*args), state="succeeded")
     except Exception as e:
         job["error"] = f"{type(e).__name__}: {e}"
         raise
@@ -111,6 +116,9 @@ def parse_file(case_dir, file_id, actor):
                                              "rejected", "error", "job_id")])
             custody.append(db, actor, "parse.finished", file_id, job)
     return job
+
+def parse_file(case_dir, file_id, actor):
+    return run(*start(case_dir, file_id, actor))
 
 def main():
     p = argparse.ArgumentParser(prog="python3 -m engine.ingest")

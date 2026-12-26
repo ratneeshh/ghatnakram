@@ -102,6 +102,8 @@ def normalize(record, mapping, file_id, file_sha256, declared_offset=None):
         if rule is None:
             event.update(class_name="Unmapped", **_time(fields, mapping["fallback_time"],
                                                          declared_offset))
+            for target, spec in mapping.get("fallback_map", {}).items():
+                event[target] = _resolve(spec, fields, [None, ""])[0]
             event["unmapped"] = dict(fields)
             return Result("unmapped", event)
         if fields.get(rule["time"]["field"]) is None and fields.get("Message"):
