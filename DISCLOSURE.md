@@ -5,3 +5,4 @@
 - Datasets: none yet.
 - Web: Next.js, React, Tailwind CSS, TypeScript. Claude also wrote the first web shell (web/).
 - AI: Claude wrote the first version of engine/parsers/winjson.py and its tests.
+- AI: Claude wrote the first version of engine/normalize, mappings/winjson.yaml and their tests. PyYAML added.

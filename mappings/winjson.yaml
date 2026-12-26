@@ -1,0 +1,26 @@
+source_type: winjson
+version: 1
+schema: ocsf-1.9.0
+# Used for events with no entry below, so they still appear on the timeline.
+fallback_time: {field: EventTime, zone: declared, precision_ms: 1000}
+events:
+  - channel: Microsoft-Windows-Sysmon/Operational   # matched ignoring case
+    event_id: 1
+    sensor: sysmon
+    class_name: Process Activity
+    class_uid: 1007
+    activity: Launch
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      user: User
+      session_id: LogonId
+      process.uid: ProcessGuid
+      process.pid: {field: ProcessId, type: int}
+      process.path: Image
+      process.command_line: CommandLine
+      process.parent_uid: ParentProcessGuid
+      process.parent_pid: {field: ParentProcessId, type: int}
+      process.parent_path: ParentImage
+      file.hashes: {field: Hashes, type: hash_list}

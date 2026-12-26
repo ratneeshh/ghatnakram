@@ -5,7 +5,7 @@ type Case = { case_id: string; title: string; examiner: string; file_count: numb
 type Evidence = { file_id: string; name: string; size_bytes: number; sha256: string; source_type: string };
 
 const TYPES = ["evtx_security", "evtx_system", "sysmon", "auditd", "syslog",
-  "cloudtrail", "idp_signin", "zeek", "netflow"];
+  "cloudtrail", "idp_signin", "zeek", "netflow", "winjson"];
 const box = "rounded border px-2 py-1";
 
 export default function Home() {

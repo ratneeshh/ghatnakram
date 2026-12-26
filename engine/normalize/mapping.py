@@ -1,0 +1,93 @@
+"""Apply a YAML mapping to raw records. Knows no dataset, host, user or attack."""
+import uuid
+from dataclasses import dataclass
+from datetime import datetime, timezone
+
+import yaml
+
+NAMESPACE = uuid.uuid5(uuid.NAMESPACE_URL, "ghatnakram/event")
+
+@dataclass(frozen=True)
+class Result:
+    status: str                 # mapped, unmapped or rejected
+    event: dict | None = None
+    reason: str | None = None
+
+def load(path):
+    with open(path, encoding="utf-8") as f:
+        mapping = yaml.safe_load(f)
+    index = {}
+    for rule in mapping["events"]:
+        key = (rule["channel"].lower(), str(rule["event_id"]))
+        if key in index:
+            raise ValueError(f"two mapping entries for {key}")
+        index[key] = rule
+    mapping["index"] = index
+    return mapping
+
+def _hash_list(text):
+    """'SHA1=AB,MD5=CD' -> {'sha1': 'ab', 'md5': 'cd'}"""
+    pairs = (item.split("=", 1) for item in str(text).split(","))
+    return {name.strip().lower(): value.strip().lower() for name, value in pairs}
+
+CONVERT = {None: str, "int": lambda v: int(str(v), 0), "hash_list": _hash_list}
+
+def _time(fields, spec, declared_offset):
+    """Return the raw text, the field used, UTC, and where the zone came from."""
+    raw = fields.get(spec["field"])
+    out = {"time_raw": raw, "time_field": spec["field"], "time_utc_uncorrected": None,
+           "zone_source": None, "precision_ms": spec["precision_ms"]}
+    if raw is None:
+        return out
+    t = datetime.fromisoformat(str(raw))
+    if t.tzinfo:
+        source = "stated"
+    elif spec["zone"] == "stated":      # the field is defined to be UTC
+        t, source = t.replace(tzinfo=timezone.utc), "stated"
+    elif declared_offset is not None:
+        t, source = t.replace(tzinfo=timezone(declared_offset)), "declared"
+    else:
+        t, source = t.replace(tzinfo=timezone.utc), "assumed"
+    utc = t.astimezone(timezone.utc).isoformat(timespec="milliseconds")
+    out.update(time_utc_uncorrected=utc.replace("+00:00", "Z"), zone_source=source)
+    return out
+
+def parse_offset(text):
+    """'-04:00' -> timedelta. 'unknown' or None -> None."""
+    if text in (None, "unknown"):
+        return None
+    return datetime.fromisoformat("2000-01-01T00:00:00" + text).utcoffset()
+
+def normalize(record, mapping, file_id, file_sha256, declared_offset=None):
+    if record.error:
+        return Result("rejected", reason=record.error)
+    fields = record.fields
+    rule = mapping["index"].get((str(fields.get("Channel")).lower(), str(fields.get("EventID"))))
+    event = {
+        "event_id": str(uuid.uuid5(NAMESPACE, f"{file_sha256}|{record.locator}|{record.sha256}")),
+        "source_type": mapping["source_type"], "mapping_version": mapping["version"],
+        "evidence_file_id": file_id, "locator": record.locator, "record_sha256": record.sha256,
+        "time_corrected": None, "uncertainty_ms": None,
+    }
+    try:
+        if rule is None:
+            event.update(class_name="Unmapped", **_time(fields, mapping["fallback_time"],
+                                                         declared_offset))
+            event["unmapped"] = dict(fields)
+            return Result("unmapped", event)
+        time = _time(fields, rule["time"], declared_offset)
+        if time["time_utc_uncorrected"] is None:
+            return Result("rejected", reason=f"missing time field {rule['time']['field']}")
+        event.update(time, class_name=rule["class_name"], class_uid=rule["class_uid"],
+                     activity=rule["activity"], sensor_id=rule["sensor"])
+        used = {"Channel", "EventID", rule["time"]["field"]}
+        nulls = [None, "", *rule.get("null_values", [])]
+        for target, spec in rule["map"].items():
+            spec = spec if isinstance(spec, dict) else {"field": spec}
+            used.add(spec["field"])
+            value = fields.get(spec["field"])
+            event[target] = None if value in nulls else CONVERT[spec.get("type")](value)
+    except (ValueError, TypeError, OverflowError) as e:
+        return Result("rejected", reason=f"{type(e).__name__}: {e}")
+    event["unmapped"] = {k: v for k, v in fields.items() if k not in used}
+    return Result("mapped", event)

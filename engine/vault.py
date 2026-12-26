@@ -5,7 +5,7 @@ from pathlib import Path
 from . import custody
 
 SOURCE_TYPES = ("evtx_security", "evtx_system", "sysmon", "auditd", "syslog",
-                "cloudtrail", "idp_signin", "zeek", "netflow")
+                "cloudtrail", "idp_signin", "zeek", "netflow", "winjson")
 SCHEMA = """
 CREATE TABLE case_info(case_id TEXT, title TEXT, examiner TEXT, created_at TEXT,
   window_start TEXT, window_end TEXT);
