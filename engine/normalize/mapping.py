@@ -31,7 +31,25 @@ def _hash_list(text):
     pairs = (item.split("=", 1) for item in str(text).split(","))
     return {name.strip().lower(): value.strip().lower() for name, value in pairs}
 
-CONVERT = {None: str, "int": lambda v: int(str(v), 0), "hash_list": _hash_list}
+CONVERT = {None: str, "int": lambda v: int(str(v), 0), "hash_list": _hash_list,
+           "lower": lambda v: str(v).lower()}
+
+def _resolve(spec, fields, nulls):
+    """Return the value and the record fields it came from."""
+    spec = spec if isinstance(spec, dict) else {"field": spec}
+    if "or" in spec:                      # first part that has a value
+        for part in spec["or"]:
+            value, used = _resolve(part, fields, nulls)
+            if value is not None:
+                return value, used
+        return None, set()
+    if "join" in spec:                    # DOMAIN\\name, only if every part has a value
+        parts = [_resolve(part, fields, nulls) for part in spec["join"]]
+        if any(value is None for value, _ in parts):
+            return None, set()
+        return "\\".join(str(v) for v, _ in parts), set().union(*(u for _, u in parts))
+    value = fields.get(spec["field"])
+    return (None if value in nulls else value), {spec["field"]}
 
 def _time(fields, spec, declared_offset):
     """Return the raw text, the field used, UTC, and where the zone came from."""
@@ -98,10 +116,10 @@ def normalize(record, mapping, file_id, file_sha256, declared_offset=None):
         used = {"Channel", "EventID", rule["time"]["field"]}
         nulls = [None, "", *rule.get("null_values", [])]
         for target, spec in rule["map"].items():
-            spec = spec if isinstance(spec, dict) else {"field": spec}
-            used.add(spec["field"])
-            value = fields.get(spec["field"])
-            event[target] = None if value in nulls else CONVERT[spec.get("type")](value)
+            value, consumed = _resolve(spec, fields, nulls)
+            used |= consumed
+            kind = spec.get("type") if isinstance(spec, dict) else None
+            event[target] = None if value is None else CONVERT[kind](value)
     except (ValueError, TypeError, OverflowError) as e:
         return Result("rejected", reason=f"{type(e).__name__}: {e}")
     event["unmapped"] = {k: v for k, v in record.fields.items() if k not in used}

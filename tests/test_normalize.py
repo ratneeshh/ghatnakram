@@ -54,3 +54,16 @@ class NormalizeTest(unittest.TestCase):
         self.assertEqual((e["process.pid"], e["user"]), (42, "X\\alice"))  # structured wins
         self.assertEqual(e["unmapped"], {"Message": fields["Message"]})
         self.assertNotIn("fields_from", run(SYSMON1 | {"Message": "User: other"}).event)
+
+    def test_security_process_and_fallbacks(self):
+        fields = {"Channel": "security", "EventID": 4688, "EventTime": "2001-02-03 00:05:06",
+                  "NewProcessId": "0x2a", "ProcessId": "0x10", "TargetUserName": "-",
+                  "TargetDomainName": "-", "TargetLogonId": "0x0", "SubjectDomainName": "D",
+                  "SubjectUserName": "alice", "SubjectLogonId": "0x3ABC"}
+        e = run(fields).event
+        self.assertEqual((e["process.pid"], e["process.parent_pid"]), (42, 16))
+        self.assertEqual((e["user"], e["session_id"]), ("D\\alice", "0x3abc"))
+        other = run(fields | {"TargetDomainName": "D", "TargetUserName": "bob",
+                              "TargetLogonId": "0x5"}).event
+        self.assertEqual((other["user"], other["session_id"]), ("D\\bob", "0x5"))
+        self.assertEqual(other["unmapped"]["SubjectUserName"], "alice")  # creator is kept

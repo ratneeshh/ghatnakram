@@ -1,5 +1,5 @@
 source_type: winjson
-version: 1
+version: 2
 schema: ocsf-1.9.0
 # Used for events with no entry below, so they still appear on the timeline.
 fallback_time: {field: EventTime, zone: declared, precision_ms: 1000}
@@ -15,7 +15,7 @@ events:
     map:
       host: Hostname
       user: User
-      session_id: LogonId
+      session_id: {field: LogonId, type: lower}
       process.uid: ProcessGuid
       process.pid: {field: ProcessId, type: int}
       process.path: Image
@@ -24,3 +24,45 @@ events:
       process.parent_pid: {field: ParentProcessId, type: int}
       process.parent_path: ParentImage
       file.hashes: {field: Hashes, type: hash_list}
+
+  - channel: Microsoft-Windows-Sysmon/Operational
+    event_id: 3
+    sensor: sysmon
+    class_name: Network Activity
+    class_uid: 4001
+    activity: Open
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      user: User
+      process.uid: ProcessGuid
+      process.pid: {field: ProcessId, type: int}
+      process.path: Image
+      src.ip: SourceIp
+      src.port: {field: SourcePort, type: int}
+      dst.ip: DestinationIp
+      dst.port: {field: DestinationPort, type: int}
+      network.protocol: Protocol
+      network.initiated: Initiated
+
+  - channel: Security            # also matches "security"
+    event_id: 4688
+    sensor: windows_security
+    class_name: Process Activity
+    class_uid: 1007
+    activity: Launch
+    time: {field: EventTime, zone: declared, precision_ms: 1000}
+    null_values: ["-", "0x0"]
+    map:
+      host: Hostname
+      user:
+        or:    # account of the new process if logged, else the creator
+          - {join: [TargetDomainName, TargetUserName]}
+          - {join: [SubjectDomainName, SubjectUserName]}
+      session_id: {or: [TargetLogonId, SubjectLogonId], type: lower}
+      process.pid: {field: NewProcessId, type: int}
+      process.path: NewProcessName
+      process.command_line: CommandLine
+      process.parent_pid: {field: ProcessId, type: int}
+      process.parent_path: ParentProcessName
