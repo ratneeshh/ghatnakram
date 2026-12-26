@@ -1,4 +1,5 @@
 """Apply a YAML mapping to raw records. Knows no dataset, host, user or attack."""
+import re
 import uuid
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -58,6 +59,16 @@ def parse_offset(text):
         return None
     return datetime.fromisoformat("2000-01-01T00:00:00" + text).utcoffset()
 
+def _from_message(message):
+    """'Key: value' lines. The first occurrence wins, so later text cannot overwrite it.
+    Split on newline only: splitlines() would also split on characters an attacker can type."""
+    found = {}
+    for line in str(message).split("\n"):
+        match = re.match(r"([A-Za-z0-9]+): (.*)", line.rstrip("\r"))
+        if match:
+            found.setdefault(match[1], match[2])
+    return found
+
 def normalize(record, mapping, file_id, file_sha256, declared_offset=None):
     if record.error:
         return Result("rejected", reason=record.error)
@@ -75,6 +86,10 @@ def normalize(record, mapping, file_id, file_sha256, declared_offset=None):
                                                          declared_offset))
             event["unmapped"] = dict(fields)
             return Result("unmapped", event)
+        if fields.get(rule["time"]["field"]) is None and fields.get("Message"):
+            structured = {k: v for k, v in fields.items() if v is not None}
+            fields = _from_message(fields["Message"]) | structured  # structured wins
+            event["fields_from"] = "Message"
         time = _time(fields, rule["time"], declared_offset)
         if time["time_utc_uncorrected"] is None:
             return Result("rejected", reason=f"missing time field {rule['time']['field']}")
@@ -89,5 +104,5 @@ def normalize(record, mapping, file_id, file_sha256, declared_offset=None):
             event[target] = None if value in nulls else CONVERT[spec.get("type")](value)
     except (ValueError, TypeError, OverflowError) as e:
         return Result("rejected", reason=f"{type(e).__name__}: {e}")
-    event["unmapped"] = {k: v for k, v in fields.items() if k not in used}
+    event["unmapped"] = {k: v for k, v in record.fields.items() if k not in used}
     return Result("mapped", event)

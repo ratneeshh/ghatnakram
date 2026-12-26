@@ -43,3 +43,14 @@ class NormalizeTest(unittest.TestCase):
             r = run(SYSMON1 | change)
             self.assertEqual(r.status, "rejected", change)
             self.assertTrue(r.reason)
+
+    def test_recovery_from_message(self):
+        fields = {"Channel": SYSMON1["Channel"], "EventID": 1, "ProcessId": 42, "Message": (
+            "Process Create:\r\nUtcTime: 2001-02-03 04:05:06.789\r\nProcessId: 7\r\n"
+            "CommandLine: x\nUtcTime: 1999-01-01 00:00:00\r\nUser: X\\alice\r\n")}
+        e = run(fields).event
+        self.assertEqual(e["fields_from"], "Message")
+        self.assertEqual(e["time_utc_uncorrected"], "2001-02-03T04:05:06.789Z")  # first wins
+        self.assertEqual((e["process.pid"], e["user"]), (42, "X\\alice"))  # structured wins
+        self.assertEqual(e["unmapped"], {"Message": fields["Message"]})
+        self.assertNotIn("fields_from", run(SYSMON1 | {"Message": "User: other"}).event)

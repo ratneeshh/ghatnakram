@@ -4,3 +4,4 @@
 - Added process.parent_pid and process.parent_path to the schema.
 - RawRecord has no raw_time: the mapping chooses the time field.
 - fallback_time gives unmapped events a time; zone is declared, else marked assumed.
+- If the time field is missing, fields are read from Message (first occurrence wins, structured fields take priority) and the event is labelled fields_from: Message.
