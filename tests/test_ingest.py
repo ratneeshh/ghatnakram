@@ -41,3 +41,9 @@ class IngestTest(unittest.TestCase):
         stored.write_bytes(b"{}\n")
         with self.assertRaisesRegex(ValueError, "hash mismatch"):
             ingest.parse_file(self.case, self.file["file_id"], "tester")
+
+    def test_zeek_log_type_from_file_name(self):
+        source = self.tmp / "conn.log"
+        source.write_bytes(b'{"ts":1,"uid":"synthetic","id.orig_h":"a"}\n')
+        info = vault.add_file(self.case, source, "zeek", "tester")
+        self.assertEqual(ingest.parse_file(self.case, info["file_id"], "tester")["mapped"], 1)

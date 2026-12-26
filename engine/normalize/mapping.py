@@ -19,7 +19,8 @@ def load(path):
         mapping = yaml.safe_load(f)
     index = {}
     for rule in mapping["events"]:
-        key = (rule["channel"].lower(), str(rule["event_id"]))
+        key = (("stream", rule["stream"]) if "stream" in rule
+               else (rule["channel"].lower(), str(rule["event_id"])))
         if key in index:
             raise ValueError(f"two mapping entries for {key}")
         index[key] = rule
@@ -33,6 +34,13 @@ def _hash_list(text):
 
 CONVERT = {None: str, "int": lambda v: int(str(v), 0), "hash_list": _hash_list,
            "lower": lambda v: str(v).lower()}
+
+def _list(value):
+    if not isinstance(value, list):
+        raise ValueError("not a list")
+    return [str(item) for item in value]
+
+CONVERT["list"] = _list
 
 def _resolve(spec, fields, nulls):
     """Return the value and the record fields it came from."""
@@ -58,7 +66,10 @@ def _time(fields, spec, declared_offset):
            "zone_source": None, "precision_ms": spec["precision_ms"]}
     if raw is None:
         return out
-    t = datetime.fromisoformat(str(raw))
+    if spec.get("type") == "epoch":     # seconds since 1970, UTC by definition
+        t = datetime.fromtimestamp(float(raw), timezone.utc)
+    else:
+        t = datetime.fromisoformat(str(raw))
     if t.tzinfo:
         source = "stated"
     elif spec["zone"] == "stated":      # the field is defined to be UTC
@@ -87,17 +98,27 @@ def _from_message(message):
             found.setdefault(match[1], match[2])
     return found
 
-def normalize(record, mapping, file_id, file_sha256, declared_offset=None):
+def normalize(record, mapping, file_id, file_sha256, declared_offset=None, log_name=""):
     if record.error:
         return Result("rejected", reason=record.error)
     fields = record.fields
-    rule = mapping["index"].get((str(fields.get("Channel")).lower(), str(fields.get("EventID"))))
+    stream = None
+    if mapping.get("match") == "stream":
+        stream = fields.get("@stream")
+        source = "@stream" if stream else "file name"
+        stream = str(stream or log_name.removesuffix(".log"))
+        key = ("stream", stream)
+    else:
+        key = (str(fields.get("Channel")).lower(), str(fields.get("EventID")))
+    rule = mapping["index"].get(key)
     event = {
         "event_id": str(uuid.uuid5(NAMESPACE, f"{file_sha256}|{record.locator}|{record.sha256}")),
         "source_type": mapping["source_type"], "mapping_version": mapping["version"],
         "evidence_file_id": file_id, "locator": record.locator, "record_sha256": record.sha256,
         "time_corrected": None, "uncertainty_ms": None,
     }
+    if stream is not None:
+        event.update(log_stream=stream, stream_from=source)
     try:
         if rule is None:
             event.update(class_name="Unmapped", **_time(fields, mapping["fallback_time"],
@@ -122,7 +143,7 @@ def normalize(record, mapping, file_id, file_sha256, declared_offset=None):
             used |= consumed
             kind = spec.get("type") if isinstance(spec, dict) else None
             event[target] = None if value is None else CONVERT[kind](value)
-    except (ValueError, TypeError, OverflowError) as e:
+    except (ValueError, TypeError, OverflowError, OSError) as e:
         return Result("rejected", reason=f"{type(e).__name__}: {e}")
     event["unmapped"] = {k: v for k, v in record.fields.items() if k not in used}
     return Result("mapped", event)

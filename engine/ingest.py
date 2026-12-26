@@ -10,9 +10,9 @@ import pyarrow as pa
 
 from . import custody, vault
 from .normalize import mapping
-from .parsers import winjson
+from .parsers import winjson, zeek
 
-PARSERS = {"winjson": winjson.parse}
+PARSERS = {"winjson": winjson.parse, "zeek": zeek.parse}
 MAPPINGS = Path(__file__).resolve().parents[1] / "mappings"
 BATCH = 10_000
 S, N, B = pa.string(), pa.int64(), pa.binary()
@@ -41,7 +41,7 @@ def _flush(db, batches):
             db.unregister("batch")
             rows.clear()
 
-def _load(case_dir, file_id, sha, source_type, offset):
+def _load(case_dir, file_id, sha, source_type, offset, log_name):
     """Replace everything derived from this file, all or nothing."""
     rules = mapping.load(MAPPINGS / f"{source_type}.yaml")
     counts = dict(read=0, mapped=0, unmapped=0, rejected=0)
@@ -57,7 +57,7 @@ def _load(case_dir, file_id, sha, source_type, offset):
             db.execute(f"DELETE FROM {name} WHERE file_id=?", [file_id])
         for record in PARSERS[source_type](Path(case_dir) / "vault" / sha):
             line = int(record.locator.removeprefix("line:"))
-            result = mapping.normalize(record, rules, file_id, sha, offset)
+            result = mapping.normalize(record, rules, file_id, sha, offset, log_name)
             counts["read"] += 1
             counts[result.status] += 1
             batches["raw_record"].append(
@@ -81,11 +81,11 @@ def _load(case_dir, file_id, sha, source_type, offset):
 def start(case_dir, file_id, actor):
     """Check the file and record a running job. Returns what run() needs."""
     with vault.open_db(case_dir) as db:
-        row = db.execute("SELECT sha256, source_type, declared_tz FROM evidence_file "
+        row = db.execute("SELECT sha256, source_type, declared_tz, name FROM evidence_file "
                          "WHERE file_id=?", (file_id,)).fetchone()
     if not row:
         raise ValueError("no such file in this case")
-    sha, source_type, declared_tz = row
+    sha, source_type, declared_tz, name = row
     if source_type not in PARSERS:
         raise ValueError(f"no parser yet for {source_type}")
     offset = mapping.parse_offset(declared_tz)  # fails early on a bad zone
@@ -98,7 +98,7 @@ def start(case_dir, file_id, actor):
         db.execute("INSERT INTO job(job_id, file_id, state) VALUES (?,?,'running')",
                    (job_id, file_id))
         custody.append(db, actor, "parse.started", file_id, {"job_id": job_id})
-    return job_id, (case_dir, file_id, sha, source_type, offset), actor
+    return job_id, (case_dir, file_id, sha, source_type, offset, name), actor
 
 def run(job_id, args, actor):
     case_dir, file_id = args[:2]
