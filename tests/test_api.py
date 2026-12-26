@@ -26,3 +26,16 @@ class ApiTest(unittest.TestCase):
         page = self.c.get(f"{url}/custody?limit=2", headers=self.vw).json()
         self.assertEqual((len(page["items"]), page["next_cursor"]), (2, "2"))
         self.assertEqual(self.c.get("/api/v1/cases/nope", headers=self.ex).status_code, 404)
+
+    def test_parse_and_read_events(self):
+        cid = self.c.post("/api/v1/cases", json={"title": "s", "examiner": "t"}, headers=self.ex).json()["case_id"]
+        url = f"/api/v1/cases/{cid}"
+        line = b'{"Channel":"Other","EventID":1,"Hostname":"synthetic-host"}'
+        fid = self.c.post(f"{url}/files", headers=self.ex, data={"source_type": "winjson"},
+                          files={"file": ("synthetic.json", line)}).json()["file_id"]
+        job = self.c.post(f"/api/v1/files/{fid}/parse", headers=self.ex).json()
+        self.assertEqual(self.c.get(f"/api/v1/jobs/{job['job_id']}", headers=self.vw).json()["state"], "succeeded")
+        (event,) = self.c.get(f"{url}/events?host=synthetic-host", headers=self.vw).json()["items"]
+        self.assertEqual(self.c.get(f"{url}/events?mapped=true", headers=self.vw).json()["items"], [])
+        raw = self.c.get(f"/api/v1/events/{event['event_id']}/raw", headers=self.vw).json()
+        self.assertEqual(raw["raw"], line.decode())

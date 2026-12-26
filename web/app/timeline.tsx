@@ -11,6 +11,7 @@ export default function Timeline({ api, caseId, files }:
   { api: Api; caseId: string; files: { file_id: string; name: string }[] }) {
   const [events, setEvents] = useState<any[]>([]);
   const [host, setHost] = useState("");
+  const [mapped, setMapped] = useState(false);
   const [at, setAt] = useState(0);
   const [next, setNext] = useState<string | null>(null);
   const [raw, setRaw] = useState<any>(null);
@@ -18,7 +19,7 @@ export default function Timeline({ api, caseId, files }:
 
   const run = (task: () => Promise<void>) => task().catch((e) => setNote(e.message));
   const load = (cursor: number) => run(async () => {
-    const page = await api(`/cases/${caseId}/events?limit=50&cursor=${cursor}&host=${encodeURIComponent(host)}`);
+    const page = await api(`/cases/${caseId}/events?limit=50&cursor=${cursor}&host=${encodeURIComponent(host)}&mapped=${mapped}`);
     setEvents(page.items); setAt(cursor); setNext(page.next_cursor); setRaw(null);
   });
   const parse = (fileId: string) => run(async () => {
@@ -39,6 +40,9 @@ export default function Timeline({ api, caseId, files }:
       ))}
       <div className="flex gap-2">
         <input className={box} placeholder="Host (exact)" value={host} onChange={(e) => setHost(e.target.value)} />
+        <label className={box}>
+          <input type="checkbox" checked={mapped} onChange={(e) => setMapped(e.target.checked)} /> Mapped only
+        </label>
         <button className={box} onClick={() => load(0)}>Show timeline</button>
         <button className={box} disabled={at === 0} onClick={() => load(Math.max(0, at - 50))}>Previous</button>
         <button className={box} disabled={!next} onClick={() => load(Number(next))}>Next</button>

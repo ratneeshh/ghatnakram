@@ -114,7 +114,7 @@ export default function Home() {
               </li>
             ))}
           </ul>
-          <Timeline key={open.case_id} api={api} caseId={open.case_id} files={files} />
+          <Timeline key={`timeline-${open.case_id}`} api={api} caseId={open.case_id} files={files} />
         </section>
       )}
     </main>

@@ -66,10 +66,11 @@ def register(app, ApiError, role, examiner, case_path, data_dir):
 
     @app.get("/api/v1/cases/{case_id}/events", dependencies=[Depends(role)])
     def list_events(path=Depends(case_path), host: str = "", user: str = "", source_type: str = "",
-                    start: str = Query("", alias="from"), to: str = "", q: str = "",
+                    start: str = Query("", alias="from"), to: str = "", q: str = "", mapped: bool = False,
                     limit: int = Query(100, ge=1, le=1000), cursor: int = Query(0, ge=0)):
         filters = [("host = ?", host), ("user_name = ?", user), ("source_type = ?", source_type),
-                   ("time_utc >= ?", start), ("time_utc <= ?", to), ("contains(data, ?)", q)]
+                   ("time_utc >= ?", start), ("time_utc <= ?", to), ("contains(data, ?)", q),
+                   ("class_name <> ?", "Unmapped" if mapped else "")]
         used = [(sql, value) for sql, value in filters if value]
         where = "WHERE " + " AND ".join(sql for sql, _ in used) if used else ""
         found = rows(path, f"SELECT data FROM event {where} ORDER BY time_utc, source_type, "
