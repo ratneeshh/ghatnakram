@@ -67,3 +67,15 @@ class NormalizeTest(unittest.TestCase):
                               "TargetLogonId": "0x5"}).event
         self.assertEqual((other["user"], other["session_id"]), ("D\\bob", "0x5"))
         self.assertEqual(other["unmapped"]["SubjectUserName"], "alice")  # creator is kept
+
+    def test_field_traps(self):
+        sec = {"Channel": "Security", "EventTime": "2001-02-03 00:00:00"}
+        e = run(sec | {"EventID": 4689, "ProcessId": "0x10"}).event
+        self.assertEqual((e["activity"], e["process.pid"]), ("Terminate", 16))
+        e = run(sec | {"EventID": 4648, "SubjectDomainName": "D", "SubjectUserName": "a",
+                       "TargetDomainName": "D", "TargetUserName": "b"}).event
+        self.assertEqual((e["user"], e["target.user"]), ("D\\a", "D\\b"))
+        for event_id, key in ((8, "SourceProcessGuid"), (10, "SourceProcessGUID")):
+            e = run({"Channel": SYSMON1["Channel"], "EventID": event_id,
+                     "UtcTime": "2001-02-03 00:00:00", key: "{g}"}).event
+            self.assertEqual(e["process.uid"], "{g}")

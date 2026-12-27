@@ -1,5 +1,5 @@
 source_type: winjson
-version: 3
+version: 4
 fallback_map: {host: Hostname}   # for events with no entry
 schema: ocsf-1.9.0
 # Used for events with no entry below, so they still appear on the timeline.
@@ -67,3 +67,250 @@ events:
       process.command_line: CommandLine
       process.parent_pid: {field: ProcessId, type: int}
       process.parent_path: ParentProcessName
+
+  - channel: Security
+    event_id: 4624
+    sensor: windows_security
+    class_name: Authentication
+    class_uid: 3002
+    activity: Logon
+    time: {field: EventTime, zone: declared, precision_ms: 1000}
+    null_values: ["-", "0x0"]
+    map:
+      host: Hostname
+      user: {join: [TargetDomainName, TargetUserName]}
+      session_id: {field: TargetLogonId, type: lower}
+      logon.type: {field: LogonType, type: int}
+      src.ip: IpAddress
+      src.port: {field: IpPort, type: int}
+      logon.auth_package: AuthenticationPackageName
+
+  - channel: Security
+    event_id: 4634
+    sensor: windows_security
+    class_name: Authentication
+    class_uid: 3002
+    activity: Logoff
+    time: {field: EventTime, zone: declared, precision_ms: 1000}
+    null_values: ["-", "0x0"]
+    map:
+      host: Hostname
+      user: {join: [TargetDomainName, TargetUserName]}
+      session_id: {field: TargetLogonId, type: lower}
+      logon.type: {field: LogonType, type: int}
+
+  - channel: Security
+    event_id: 4648
+    sensor: windows_security
+    class_name: Authentication
+    class_uid: 3002
+    activity: Logon
+    time: {field: EventTime, zone: declared, precision_ms: 1000}
+    null_values: ["-", "0x0"]
+    map:
+      host: Hostname
+      user: {join: [SubjectDomainName, SubjectUserName]}
+      session_id: {field: SubjectLogonId, type: lower}
+      target.user: {join: [TargetDomainName, TargetUserName]}
+      target.host: TargetServerName
+      target.service: TargetInfo
+      src.ip: IpAddress
+      src.port: {field: IpPort, type: int}
+
+  - channel: Security
+    event_id: 4672
+    sensor: windows_security
+    class_name: Authorize Session
+    class_uid: 3003
+    activity: Assign Privileges
+    time: {field: EventTime, zone: declared, precision_ms: 1000}
+    null_values: ["-", "0x0"]
+    map:
+      host: Hostname
+      user: {join: [SubjectDomainName, SubjectUserName]}
+      session_id: {field: SubjectLogonId, type: lower}
+      privileges: PrivilegeList
+
+  - channel: Security
+    event_id: 4689
+    sensor: windows_security
+    class_name: Process Activity
+    class_uid: 1007
+    activity: Terminate
+    time: {field: EventTime, zone: declared, precision_ms: 1000}
+    null_values: ["-", "0x0"]
+    map:
+      host: Hostname
+      user: {join: [SubjectDomainName, SubjectUserName]}
+      session_id: {field: SubjectLogonId, type: lower}
+      process.pid: {field: ProcessId, type: int}
+      process.path: ProcessName
+
+  - channel: Security
+    event_id: 4697
+    sensor: windows_security
+    class_name: Windows Service Activity
+    class_uid: 201004
+    activity: Create
+    time: {field: EventTime, zone: declared, precision_ms: 1000}
+    null_values: ["-", "0x0"]
+    map:
+      host: Hostname
+      user: {join: [SubjectDomainName, SubjectUserName]}
+      session_id: {field: SubjectLogonId, type: lower}
+      service.name: ServiceName
+      service.account: ServiceAccount
+      service.start_type: ServiceStartType
+      file.path: ServiceFileName
+
+  - channel: Microsoft-Windows-Sysmon/Operational
+    event_id: 5
+    sensor: sysmon
+    class_name: Process Activity
+    class_uid: 1007
+    activity: Terminate
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      process.uid: ProcessGuid
+      process.pid: {field: ProcessId, type: int}
+      process.path: Image
+
+  - channel: Microsoft-Windows-Sysmon/Operational
+    event_id: 8
+    sensor: sysmon
+    class_name: Process Activity
+    class_uid: 1007
+    activity: Inject
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      process.uid: SourceProcessGuid
+      process.pid: {field: SourceProcessId, type: int}
+      process.path: SourceImage
+      target.process.uid: TargetProcessGuid
+      target.process.pid: {field: TargetProcessId, type: int}
+      target.process.path: TargetImage
+      thread.start_address: StartAddress
+
+  - channel: Microsoft-Windows-Sysmon/Operational
+    event_id: 10
+    sensor: sysmon
+    class_name: Process Activity
+    class_uid: 1007
+    activity: Open
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      process.uid: SourceProcessGUID
+      process.pid: {field: SourceProcessId, type: int}
+      process.path: SourceImage
+      target.process.uid: TargetProcessGUID
+      target.process.pid: {field: TargetProcessId, type: int}
+      target.process.path: TargetImage
+      access_mask: GrantedAccess
+
+  - channel: Microsoft-Windows-Sysmon/Operational
+    event_id: 7
+    sensor: sysmon
+    class_name: Module Activity
+    class_uid: 1005
+    activity: Load
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      process.uid: ProcessGuid
+      process.pid: {field: ProcessId, type: int}
+      process.path: Image
+      module.path: ImageLoaded
+      file.hashes: {field: Hashes, type: hash_list}
+      module.signed: Signed
+      module.signature: Signature
+      module.signature_status: SignatureStatus
+
+  - channel: Microsoft-Windows-Sysmon/Operational
+    event_id: 2
+    sensor: sysmon
+    class_name: File System Activity
+    class_uid: 1001
+    activity: Set Attributes
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      process.uid: ProcessGuid
+      process.pid: {field: ProcessId, type: int}
+      process.path: Image
+      file.path: TargetFilename
+      file.created: CreationUtcTime
+      file.previous_created: PreviousCreationUtcTime
+
+  - channel: Microsoft-Windows-Sysmon/Operational
+    event_id: 11
+    sensor: sysmon
+    class_name: File System Activity
+    class_uid: 1001
+    activity: Create
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      process.uid: ProcessGuid
+      process.pid: {field: ProcessId, type: int}
+      process.path: Image
+      file.path: TargetFilename
+      file.created: CreationUtcTime
+
+  - channel: Microsoft-Windows-Sysmon/Operational
+    event_id: 23
+    sensor: sysmon
+    class_name: File System Activity
+    class_uid: 1001
+    activity: Delete
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      process.uid: ProcessGuid
+      process.pid: {field: ProcessId, type: int}
+      process.path: Image
+      user: User
+      file.path: TargetFilename
+      file.hashes: {field: Hashes, type: hash_list}
+
+  - channel: Microsoft-Windows-Sysmon/Operational
+    event_id: 13
+    sensor: sysmon
+    class_name: Registry Value Activity
+    class_uid: 201002
+    activity: Set
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      process.uid: ProcessGuid
+      process.pid: {field: ProcessId, type: int}
+      process.path: Image
+      registry.key: TargetObject
+      registry.value: Details
+
+  - channel: Microsoft-Windows-Sysmon/Operational
+    event_id: 22
+    sensor: sysmon
+    class_name: DNS Activity
+    class_uid: 4003
+    activity: Query
+    time: {field: UtcTime, zone: stated, precision_ms: 1}
+    null_values: ["-"]
+    map:
+      host: Hostname
+      process.uid: ProcessGuid
+      process.pid: {field: ProcessId, type: int}
+      process.path: Image
+      dns.query: QueryName
+      dns.answers_text: QueryResults
+      dns.status: QueryStatus

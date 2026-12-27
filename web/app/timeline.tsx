@@ -62,7 +62,7 @@ export default function Timeline({ api, caseId, files }:
               <td className="pr-2">{e.time_utc_uncorrected}</td>
               <td className="pr-2">{show(e.host)}</td>
               <td className="pr-2">{e.class_name}</td>
-              <td className="break-all">{show(e["process.command_line"] ?? e["process.path"] ?? e["dns.query"] ?? e["dst.ip"])}</td>
+              <td className="break-all">{show(e["process.command_line"] ?? e["process.path"] ?? e["dns.query"] ?? e["file.path"] ?? e["registry.key"] ?? e["service.name"] ?? e.user ?? e["dst.ip"])}</td>
             </tr>
           ))}
         </tbody>

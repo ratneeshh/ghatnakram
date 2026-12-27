@@ -9,3 +9,4 @@
 - AI: Claude wrote the first version of engine/ingest.py and its test. DuckDB and PyArrow added.
 - AI: Claude wrote api/events.py and web/app/timeline.tsx.
 - AI: Claude wrote the first version of the Zeek parser, mappings/zeek.yaml and tests.
+- AI: Claude wrote 15 further Windows and Sysmon mapping entries (version 4).
