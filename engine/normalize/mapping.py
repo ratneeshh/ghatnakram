@@ -41,6 +41,7 @@ def _list(value):
     return [str(item) for item in value]
 
 CONVERT["list"] = _list
+CONVERT["keep"] = lambda v: v
 
 def _resolve(spec, fields, nulls):
     """Return the value and the record fields it came from."""
@@ -56,6 +57,10 @@ def _resolve(spec, fields, nulls):
         if any(value is None for value, _ in parts):
             return None, set()
         return "\\".join(str(v) for v, _ in parts), set().union(*(u for _, u in parts))
+    if "hashes" in spec:                  # {name: field} -> {name: lower-case hash}
+        found = {name: str(fields[key]).lower() for name, key in spec["hashes"].items()
+                 if fields.get(key) not in nulls}
+        return (found or None), set(spec["hashes"].values())
     value = fields.get(spec["field"])
     return (None if value in nulls else value), {spec["field"]}
 

@@ -1,5 +1,5 @@
 source_type: zeek
-version: 1
+version: 2
 schema: ocsf-1.9.0
 match: stream   # @stream in the record, else the file name (conn.log)
 fallback_time: {field: ts, type: epoch, zone: stated, precision_ms: 1}
@@ -36,3 +36,58 @@ events:
       dns.query_type: qtype_name
       dns.response_code: rcode_name
       dns.answers: {field: answers, type: list}
+  - stream: http
+    sensor: zeek
+    class_name: HTTP Activity
+    class_uid: 4002
+    activity: Other
+    time: {field: ts, type: epoch, zone: stated, precision_ms: 1}
+    map:
+      network.uid: uid
+      src.ip: {or: [id.orig_h, id_orig_h]}
+      src.port: {or: [id.orig_p, id_orig_p], type: int}
+      dst.ip: {or: [id.resp_h, id_resp_h]}
+      dst.port: {or: [id.resp_p, id_resp_p], type: int}
+      http.method: method
+      http.host: host
+      http.uri: uri
+      http.user_agent: user_agent
+      http.status: {field: status_code, type: int}
+      file.ids: {field: resp_fuids, type: list}
+  - stream: ssl
+    sensor: zeek
+    class_name: Network Activity
+    class_uid: 4001
+    activity: Traffic
+    time: {field: ts, type: epoch, zone: stated, precision_ms: 1}
+    map:
+      network.uid: uid
+      src.ip: {or: [id.orig_h, id_orig_h]}
+      src.port: {or: [id.orig_p, id_orig_p], type: int}
+      dst.ip: {or: [id.resp_h, id_resp_h]}
+      dst.port: {or: [id.resp_p, id_resp_p], type: int}
+      tls.server_name: server_name
+      tls.version: version
+      tls.subject: subject
+      tls.issuer: issuer
+      tls.validation: validation_status
+      tls.cert_sha1: resp_certificate_sha1
+      tls.ja3: ja3
+      tls.ja3s: ja3s
+  - stream: files
+    sensor: zeek
+    class_name: Network File Activity
+    class_uid: 4010
+    activity: Other
+    time: {field: ts, type: epoch, zone: stated, precision_ms: 1}
+    map:
+      file.id: fuid
+      network.uids: {field: conn_uids, type: list}
+      src.ips: {field: tx_hosts, type: list}
+      dst.ips: {field: rx_hosts, type: list}
+      network.service: source
+      file.name: filename
+      file.mime_type: mime_type
+      file.size: {field: seen_bytes, type: int}
+      file.from_originator: {field: is_orig, type: keep}
+      file.hashes: {hashes: {md5: md5, sha1: sha1}, type: keep}

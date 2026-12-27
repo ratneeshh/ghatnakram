@@ -23,3 +23,11 @@ class ZeekTest(unittest.TestCase):
         self.assertEqual(dns["dns.answers"], ["1.2.3.4"])
         self.assertEqual(run(b'{"ts":1}', "weird.log").status, "unmapped")
         self.assertEqual(run(b'{"ts":1e99}', "conn.log").status, "rejected")
+
+    def test_http_and_files(self):
+        http = run(b'{"ts":1,"host":"web.example","status_code":403}', "http.log").event
+        self.assertEqual((http["http.host"], http["http.status"]), ("web.example", 403))
+        self.assertNotIn("host", http)
+        files = run(b'{"ts":1,"md5":"AB","sha1":"CD","is_orig":false}', "files.log").event
+        self.assertEqual(files["file.hashes"], {"md5": "ab", "sha1": "cd"})
+        self.assertIs(files["file.from_originator"], False)
