@@ -1,5 +1,5 @@
 source_type: winjson
-version: 4
+version: 5
 fallback_map: {host: Hostname}   # for events with no entry
 schema: ocsf-1.9.0
 # Used for events with no entry below, so they still appear on the timeline.
@@ -246,8 +246,8 @@ events:
       process.pid: {field: ProcessId, type: int}
       process.path: Image
       file.path: TargetFilename
-      file.created: CreationUtcTime
-      file.previous_created: PreviousCreationUtcTime
+      file.created: {field: CreationUtcTime, type: utc}
+      file.previous_created: {field: PreviousCreationUtcTime, type: utc}
 
   - channel: Microsoft-Windows-Sysmon/Operational
     event_id: 11
@@ -263,7 +263,7 @@ events:
       process.pid: {field: ProcessId, type: int}
       process.path: Image
       file.path: TargetFilename
-      file.created: CreationUtcTime
+      file.created: {field: CreationUtcTime, type: utc}
 
   - channel: Microsoft-Windows-Sysmon/Operational
     event_id: 23

@@ -1,5 +1,5 @@
 source_type: zeek
-version: 2
+version: 3
 schema: ocsf-1.9.0
 match: stream   # @stream in the record, else the file name (conn.log)
 fallback_time: {field: ts, type: epoch, zone: stated, precision_ms: 1}
@@ -18,7 +18,7 @@ events:
       dst.port: {or: [id.resp_p, id_resp_p], type: int}
       network.protocol: proto
       network.service: service
-      network.duration_s: duration
+      network.duration_s: {field: duration, type: float}
   - stream: dns
     sensor: zeek
     class_name: DNS Activity

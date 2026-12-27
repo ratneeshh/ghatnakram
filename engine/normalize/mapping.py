@@ -42,6 +42,15 @@ def _list(value):
 
 CONVERT["list"] = _list
 CONVERT["keep"] = lambda v: v
+CONVERT["float"] = float
+
+def _utc(value):
+    """A time field the source defines as UTC -> ISO 8601 ending in Z."""
+    t = datetime.fromisoformat(str(value))
+    t = t.astimezone(timezone.utc) if t.tzinfo else t.replace(tzinfo=timezone.utc)
+    return t.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+
+CONVERT["utc"] = _utc
 
 def _resolve(spec, fields, nulls):
     """Return the value and the record fields it came from."""
@@ -67,7 +76,7 @@ def _resolve(spec, fields, nulls):
 def _time(fields, spec, declared_offset):
     """Return the raw text, the field used, UTC, and where the zone came from."""
     raw = fields.get(spec["field"])
-    out = {"time_raw": raw, "time_field": spec["field"], "time_utc_uncorrected": None,
+    out = {"time_raw": None if raw is None else str(raw), "time_field": spec["field"], "time_utc_uncorrected": None,
            "zone_source": None, "precision_ms": spec["precision_ms"]}
     if raw is None:
         return out
