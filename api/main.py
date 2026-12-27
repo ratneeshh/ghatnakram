@@ -90,7 +90,10 @@ def get_case(path: Path = Depends(case_path)):
 @app.post("/api/v1/cases/{case_id}/files", status_code=201)
 def upload(path: Path = Depends(case_path), who: str = Depends(examiner),
            file: UploadFile = File(), source_type: str = Form(), host: str = Form("unknown"),
-           declared_tz: str = Form("unknown"), acquired_how: str = Form("unknown")):
+           declared_tz: str = Form("unknown"), acquired_how: str = Form("unknown"),
+           log_year: str = Form("")):
+    if log_year and not (log_year.isdigit() and 1970 <= int(log_year) <= 2100):
+        raise ApiError(422, "validation_error", "log_year must be a year.")
     if source_type not in vault.SOURCE_TYPES:
         raise ApiError(415, "unsupported_source", "Unknown source type.")
     if file.size > int(os.getenv("MAX_UPLOAD_BYTES", 2 * 1024**3)):
@@ -104,7 +107,7 @@ def upload(path: Path = Depends(case_path), who: str = Depends(examiner),
             while chunk := file.file.read(1 << 20):
                 out.write(chunk)
         try:
-            info = vault.add_file(path, source, source_type, who, host, declared_tz, acquired_how)
+            info = vault.add_file(path, source, source_type, who, host, declared_tz, acquired_how, log_year)
         except vault.DuplicateFile:
             raise ApiError(409, "duplicate_file", "This file is already in the vault.")
     return read_files(path, "WHERE file_id=?", (info["file_id"],))[0]

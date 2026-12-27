@@ -61,7 +61,7 @@ export default function Timeline({ api, caseId, files }:
               onClick={() => run(async () => setRaw(await api(`/events/${e.event_id}/raw`)))}>
               <td className="pr-2">{e.time_utc_uncorrected}</td>
               <td className="pr-2">{show(e.host)}</td>
-              <td className="pr-2">{e.class_name}</td>
+              <td className="pr-2">{e.class_name}{e.status ? ` · ${e.status}` : ""}{e.year_source === "assumed" ? " · year assumed" : ""}</td>
               <td className="break-all">{show(e["process.command_line"] ?? e["process.path"] ?? e["dns.query"] ?? e["http.uri"] ?? e["tls.server_name"] ?? e["file.name"] ?? e["file.path"] ?? e["registry.key"] ?? e["service.name"] ?? e.user ?? e["dst.ip"])}</td>
             </tr>
           ))}

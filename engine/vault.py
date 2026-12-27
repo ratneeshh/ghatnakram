@@ -46,7 +46,8 @@ def create_case(root, title, examiner):
     return case_dir
 
 def add_file(case_dir, source, source_type, actor, host="unknown",
-             declared_tz="unknown", acquired_how="unknown"):
+             declared_tz="unknown", acquired_how="unknown", log_year=None):
+    log_year = int(log_year) if log_year else None
     if source_type not in SOURCE_TYPES:
         raise ValueError(f"unsupported source type: {source_type}")
     vault = Path(case_dir) / "vault"
@@ -66,7 +67,10 @@ def add_file(case_dir, source, source_type, actor, host="unknown",
             db.execute("INSERT INTO evidence_file VALUES (?,?,?,?,?,?,?,?,?,?)",
                        (file_id, case_id, Path(source).name, size, sha, source_type,
                         host, declared_tz, acquired_how, custody.now()))
-            custody.append(db, actor, "file.received", file_id, {"sha256": sha, "size": size})
+            db.execute("CREATE TABLE IF NOT EXISTS file_hint(file_id TEXT PRIMARY KEY, log_year INTEGER)")
+            db.execute("INSERT INTO file_hint VALUES (?,?)", (file_id, log_year))
+            custody.append(db, actor, "file.received", file_id,
+                           {"sha256": sha, "size": size, "log_year": log_year})
             os.chmod(tmp, 0o444)
             os.replace(tmp, vault / sha)
         return {"file_id": file_id, "sha256": sha, "size_bytes": size}
@@ -113,6 +117,7 @@ def main():
     a.add_argument("--type", required=True, choices=SOURCE_TYPES)
     for opt in ("--host", "--tz", "--how"):
         a.add_argument(opt, default="unknown")
+    a.add_argument("--year", type=int)
     m = sub.add_parser("manifest"); m.add_argument("case_dir")
     v = sub.add_parser("verify"); v.add_argument("case_dir")
     for s in (c, a, v):
@@ -122,7 +127,7 @@ def main():
         print(create_case(x.root, x.title, x.actor))
     elif x.cmd == "add":
         try:
-            print(json.dumps(add_file(x.case_dir, x.file, x.type, x.actor, x.host, x.tz, x.how)))
+            print(json.dumps(add_file(x.case_dir, x.file, x.type, x.actor, x.host, x.tz, x.how, x.year)))
         except DuplicateFile as e:
             raise SystemExit(f"already in vault: {e}")
     elif x.cmd == "manifest":

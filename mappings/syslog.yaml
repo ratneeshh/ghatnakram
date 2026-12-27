@@ -1,0 +1,31 @@
+source_type: syslog
+version: 1
+schema: ocsf-1.9.0
+match: pattern   # program plus a regular expression over the whole message
+fallback_time: {field: timestamp, type: syslog, zone: declared, precision_ms: 1000}
+fallback_map: {host: hostname}
+events:
+  - program: sshd
+    pattern: 'Accepted (?P<method>\S+) for (?P<user>.+) from (?P<ip>\S+) port (?P<port>\d+) ssh2(?:: .*)?'
+    set: {status: Success}
+    sensor: syslog
+    class_name: Authentication
+    class_uid: 3002
+    activity: Logon
+    time: {field: timestamp, type: syslog, zone: declared, precision_ms: 1000}
+    map: &login
+      host: hostname
+      user: user
+      src.ip: ip
+      src.port: {field: port, type: int}
+      logon.auth_method: method
+      process.pid: {field: pid, type: int}
+  - program: sshd
+    pattern: 'Failed (?P<method>\S+) for (?:invalid user )?(?P<user>.*) from (?P<ip>\S+) port (?P<port>\d+) ssh2(?:: .*)?'
+    set: {status: Failure}
+    sensor: syslog
+    class_name: Authentication
+    class_uid: 3002
+    activity: Logon
+    time: {field: timestamp, type: syslog, zone: declared, precision_ms: 1000}
+    map: *login

@@ -102,6 +102,7 @@ export default function Home() {
             </select>
             <input className={box} name="host" placeholder="Host (unknown)" />
             <input className={box} name="declared_tz" placeholder="Time zone (unknown)" />
+            <input className={box} name="log_year" placeholder="Log year (syslog)" />
             <input className={box} name="acquired_how" placeholder="How obtained (unknown)" />
             <button className={box}>Upload</button>
           </form>

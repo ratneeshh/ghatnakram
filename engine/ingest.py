@@ -3,6 +3,7 @@ import argparse
 import hashlib
 import json
 import uuid
+from datetime import datetime
 from pathlib import Path
 
 import duckdb
@@ -10,9 +11,10 @@ import pyarrow as pa
 
 from . import custody, vault
 from .normalize import mapping
-from .parsers import auditd, winjson, zeek
+from .parsers import auditd, syslog, winjson, zeek
 
-PARSERS = {"winjson": winjson.parse, "zeek": zeek.parse, "auditd": auditd.parse}
+PARSERS = {"winjson": winjson.parse, "zeek": zeek.parse, "auditd": auditd.parse,
+           "syslog": syslog.parse}
 MAPPINGS = Path(__file__).resolve().parents[1] / "mappings"
 BATCH = 10_000
 S, N, B = pa.string(), pa.int64(), pa.binary()
@@ -41,7 +43,7 @@ def _flush(db, batches):
             db.unregister("batch")
             rows.clear()
 
-def _load(case_dir, file_id, sha, source_type, offset, log_name):
+def _load(case_dir, file_id, sha, source_type, offset, log_name, year):
     """Replace everything derived from this file, all or nothing."""
     rules = mapping.load(MAPPINGS / f"{source_type}.yaml")
     counts = dict(read=0, mapped=0, unmapped=0, rejected=0)
@@ -57,7 +59,7 @@ def _load(case_dir, file_id, sha, source_type, offset, log_name):
             db.execute(f"DELETE FROM {name} WHERE file_id=?", [file_id])
         for record in PARSERS[source_type](Path(case_dir) / "vault" / sha):
             line = int(record.locator.removeprefix("line:"))
-            result = mapping.normalize(record, rules, file_id, sha, offset, log_name)
+            result = mapping.normalize(record, rules, file_id, sha, offset, log_name, year)
             counts["read"] += 1
             counts[result.status] += 1
             batches["raw_record"].append(
@@ -95,10 +97,14 @@ def start(case_dir, file_id, actor):
     job_id = str(uuid.uuid4())
     with vault.open_db(case_dir) as db:
         db.execute(JOB)
+        db.execute("CREATE TABLE IF NOT EXISTS file_hint(file_id TEXT PRIMARY KEY, log_year INTEGER)")
+        hint = db.execute("SELECT log_year FROM file_hint WHERE file_id=?", (file_id,)).fetchone()
+        received = db.execute("SELECT received_at FROM evidence_file WHERE file_id=?", (file_id,)).fetchone()[0]
+        year = (hint[0] if hint else None, datetime.fromisoformat(received))
         db.execute("INSERT INTO job(job_id, file_id, state) VALUES (?,?,'running')",
                    (job_id, file_id))
         custody.append(db, actor, "parse.started", file_id, {"job_id": job_id})
-    return job_id, (case_dir, file_id, sha, source_type, offset, name), actor
+    return job_id, (case_dir, file_id, sha, source_type, offset, name, year), actor
 
 def run(job_id, args, actor):
     case_dir, file_id = args[:2]

@@ -18,7 +18,11 @@ def load(path):
     with open(path, encoding="utf-8") as f:
         mapping = yaml.safe_load(f)
     index = {}
-    for rule in mapping["events"]:
+    for number, rule in enumerate(mapping["events"]):
+        if "pattern" in rule:
+            rule["regex"] = re.compile(rule["pattern"])
+            index[("pattern", number)] = rule
+            continue
         key = (("stream", rule["stream"]) if "stream" in rule
                else (rule["channel"].lower(), str(rule["event_id"])))
         if key in index:
@@ -73,14 +77,26 @@ def _resolve(spec, fields, nulls):
     value = fields.get(spec["field"])
     return (None if value in nulls else value), {spec["field"]}
 
-def _time(fields, spec, declared_offset):
+def _syslog_time(text, year):
+    """'Dec 10 06:55:46' has no year: use the declared one, else the year of receipt
+    (the year before, if that would put the event after receipt)."""
+    declared, received = year
+    guess = declared or received.year
+    t = datetime.strptime(f"{guess} {text}", "%Y %b %d %H:%M:%S")
+    if not declared and t.date() > received.date():
+        t = t.replace(year=guess - 1)
+    return t, "declared" if declared else "assumed"
+
+def _time(fields, spec, declared_offset, year=None):
     """Return the raw text, the field used, UTC, and where the zone came from."""
     raw = fields.get(spec["field"])
     out = {"time_raw": None if raw is None else str(raw), "time_field": spec["field"], "time_utc_uncorrected": None,
            "zone_source": None, "precision_ms": spec["precision_ms"]}
     if raw is None:
         return out
-    if spec.get("type") == "epoch":     # seconds since 1970, UTC by definition
+    if spec.get("type") == "syslog" and not str(raw)[:4].isdigit():
+        t, out["year_source"] = _syslog_time(str(raw), year)
+    elif spec.get("type") == "epoch":     # seconds since 1970, UTC by definition
         t = datetime.fromtimestamp(float(raw), timezone.utc)
     else:
         t = datetime.fromisoformat(str(raw))
@@ -112,7 +128,7 @@ def _from_message(message):
             found.setdefault(match[1], match[2])
     return found
 
-def normalize(record, mapping, file_id, file_sha256, declared_offset=None, log_name=""):
+def normalize(record, mapping, file_id, file_sha256, declared_offset=None, log_name="", year=None):
     if record.error:
         return Result("rejected", reason=record.error)
     fields = record.fields
@@ -125,6 +141,13 @@ def normalize(record, mapping, file_id, file_sha256, declared_offset=None, log_n
     else:
         key = (str(fields.get("Channel")).lower(), str(fields.get("EventID")))
     rule = mapping["index"].get(key)
+    if mapping.get("match") == "pattern":
+        for candidate in mapping["events"]:
+            found = (fields.get("program") == candidate["program"]
+                     and candidate["regex"].fullmatch(fields.get("message", "")))
+            if found:
+                rule, fields = candidate, fields | found.groupdict()
+                break
     event = {
         "event_id": str(uuid.uuid5(NAMESPACE, f"{file_sha256}|{record.locator}|{record.sha256}")),
         "source_type": mapping["source_type"], "mapping_version": mapping["version"],
@@ -136,7 +159,7 @@ def normalize(record, mapping, file_id, file_sha256, declared_offset=None, log_n
     try:
         if rule is None:
             event.update(class_name="Unmapped", **_time(fields, mapping["fallback_time"],
-                                                         declared_offset))
+                                                         declared_offset, year))
             for target, spec in mapping.get("fallback_map", {}).items():
                 event[target] = _resolve(spec, fields, [None, ""])[0]
             event["unmapped"] = dict(fields)
@@ -145,11 +168,11 @@ def normalize(record, mapping, file_id, file_sha256, declared_offset=None, log_n
             structured = {k: v for k, v in fields.items() if v is not None}
             fields = _from_message(fields["Message"]) | structured  # structured wins
             event["fields_from"] = "Message"
-        time = _time(fields, rule["time"], declared_offset)
+        time = _time(fields, rule["time"], declared_offset, year)
         if time["time_utc_uncorrected"] is None:
             return Result("rejected", reason=f"missing time field {rule['time']['field']}")
         event.update(time, class_name=rule["class_name"], class_uid=rule["class_uid"],
-                     activity=rule["activity"], sensor_id=rule["sensor"])
+                     activity=rule["activity"], sensor_id=rule["sensor"], **rule.get("set", {}))
         used = {"Channel", "EventID", rule["time"]["field"]}
         nulls = [None, "", *rule.get("null_values", [])]
         for target, spec in rule["map"].items():
