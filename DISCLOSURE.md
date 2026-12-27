@@ -11,4 +11,4 @@
 - AI: Claude wrote the first version of the Zeek parser, mappings/zeek.yaml and tests.
 - AI: Claude wrote 15 further Windows and Sysmon mapping entries (version 4).
 - AI: Claude wrote the Zeek http, ssl and files mappings.
-- Golden fixtures reviewed with Claude; spot-checked by Ratnesh.
+- Golden fixtures reviewed with Claude; not yet hand-checked by the team.
