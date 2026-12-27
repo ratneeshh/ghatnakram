@@ -75,7 +75,9 @@ def parse(path):
             text = raw.decode("utf-8", "replace")
             head = HEADER.match(text)
             if not head:
-                yield _bad(number, raw, "not an audit record")
+                interpreted = re.search(r"msg=audit\(\d\d/\d\d/\d{4} ", text)
+                yield _bad(number, raw, "ausearch -i output is not supported yet; upload the raw audit.log"
+                           if interpreted else "not an audit record")
                 continue
             key = (head[1], head[3], head[4])
             group = open_groups.setdefault(key, {"first": number, "raw": [], "text": []})
