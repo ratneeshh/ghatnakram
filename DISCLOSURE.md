@@ -12,3 +12,4 @@
 - AI: Claude wrote 15 further Windows and Sysmon mapping entries (version 4).
 - AI: Claude wrote the Zeek http, ssl and files mappings.
 - Golden fixtures reviewed with Claude; not yet hand-checked by the team.
+- AI: Claude wrote the first version of the auditd parser, mapping and tests.

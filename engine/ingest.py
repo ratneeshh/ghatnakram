@@ -10,9 +10,9 @@ import pyarrow as pa
 
 from . import custody, vault
 from .normalize import mapping
-from .parsers import winjson, zeek
+from .parsers import auditd, winjson, zeek
 
-PARSERS = {"winjson": winjson.parse, "zeek": zeek.parse}
+PARSERS = {"winjson": winjson.parse, "zeek": zeek.parse, "auditd": auditd.parse}
 MAPPINGS = Path(__file__).resolve().parents[1] / "mappings"
 BATCH = 10_000
 S, N, B = pa.string(), pa.int64(), pa.binary()

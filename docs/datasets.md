@@ -11,3 +11,5 @@ Licence: MIT, Copyright (c) 2021 Open Threat Research Forge
 
 APT29 day 1 and day 2 Zeek logs showed no consistent offset to their host logs, so they are not paired.
 Zeek image for PsExec: zeek/zeek@sha256:3e411089767bdcb3c5e6c07c1326d8bbad95a7a5515c7fc345ca48373ca66366
+
+auditd: https://github.com/splunk/attack_data (Apache-2.0), files filtered by record type, kept outside this repo.

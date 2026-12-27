@@ -1,0 +1,44 @@
+source_type: auditd
+version: 1
+schema: ocsf-1.9.0
+fallback_time: {field: ts, type: epoch, zone: stated, precision_ms: 1}
+fallback_map: {host: node}
+events:
+  - channel: auditd
+    event_id: EXECVE
+    sensor: auditd
+    class_name: Process Activity
+    class_uid: 1007
+    activity: Launch
+    time: {field: ts, type: epoch, zone: stated, precision_ms: 1}
+    null_values: ["unset", "4294967295", "(null)", "-1"]
+    map:
+      host: node
+      user: {or: [UID, uid]}
+      login_user: {or: [AUID, auid]}
+      session_id: ses
+      process.pid: {field: pid, type: int}
+      process.parent_pid: {field: ppid, type: int}
+      process.path: exe
+      process.name: comm
+      process.command_line: {or: [command_line, proctitle]}
+      process.cwd: cwd
+  - channel: auditd
+    event_id: ptrace
+    sensor: auditd
+    class_name: Process Activity
+    class_uid: 1007
+    activity: Open
+    time: {field: ts, type: epoch, zone: stated, precision_ms: 1}
+    null_values: ["unset", "4294967295", "(null)", "-1"]
+    map:
+      host: node
+      user: {or: [UID, uid]}
+      login_user: {or: [AUID, auid]}
+      session_id: ses
+      process.pid: {field: pid, type: int}
+      process.parent_pid: {field: ppid, type: int}
+      process.path: exe
+      process.name: comm
+      target.process.pid: {field: opid, type: int}
+      target.process.name: ocomm
