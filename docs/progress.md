@@ -7,3 +7,4 @@ Phase 0, partial.
 - Phase 1: winjson parser. Baseline: 196081 records in 9.4 s, 0 rejected.
 - Sysmon 1/3 and Security 4688 mapped. APT29 day 1: 2136 mapped, 193945 unmapped, 0 rejected; 447/447 Sysmon starts pair with a 4688.
 - Parse job baseline (APT29 day 1): 196081 records, 43.7 s, peak about 2.0 GB.
+- Zeek conn/dns mapped. PsExec: 12 Zeek conns, 8 Sysmon 3, 11 matches, median -0.506 s through the pipeline.
