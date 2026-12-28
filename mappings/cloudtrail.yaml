@@ -1,0 +1,28 @@
+source_type: cloudtrail
+version: 1
+schema: ocsf-1.9.0
+match: any   # every record is an API call
+fallback_time: {field: eventTime, otherwise: '@timestamp', zone: stated, precision_ms: 1000}
+events:
+  - name: api_call
+    sensor: cloudtrail
+    class_name: API Activity
+    class_uid: 6003
+    activity: Other
+    time: {field: eventTime, otherwise: '@timestamp', zone: stated, precision_ms: 1000}
+    map:
+      api.operation: eventName
+      api.service: eventSource
+      api.error: errorCode
+      api.event_id: eventID
+      cloud.region: awsRegion
+      cloud.account: recipientAccountId
+      user: {or: [userIdentity.arn, userIdentity.userName]}
+      user.type: userIdentity.type
+      user.account: userIdentity.accountId
+      user.principal_id: userIdentity.principalId
+      access_key: userIdentity.accessKeyId
+      mfa: userIdentity.sessionContext.attributes.mfaAuthenticated
+      src.ip: sourceIPAddress
+      user_agent: userAgent
+      issued_access_key: responseElements.credentials.accessKeyId

@@ -9,3 +9,4 @@
 - auditd record = lines sharing audit(time:serial), hashed joined by newline; closed after 1000 lines; later lines are marked split. Full launch join is tested on synthetic data only.
 - Limitation: ausearch -i (interpreted) output is rejected; raw audit.log only.
 - syslog: missing year = declared, else receipt year (assumed). A file spanning New Year is not split by year. Login patterns cover sshd Accepted/Failed only.
+- CloudTrail: activity is Other (read/write not guessed); eventTime, else @timestamp; in Records files line:N is the Nth record; .gz not supported yet.

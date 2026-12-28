@@ -11,10 +11,10 @@ import pyarrow as pa
 
 from . import custody, vault
 from .normalize import mapping
-from .parsers import auditd, syslog, winjson, zeek
+from .parsers import auditd, cloudtrail, syslog, winjson, zeek
 
 PARSERS = {"winjson": winjson.parse, "zeek": zeek.parse, "auditd": auditd.parse,
-           "syslog": syslog.parse}
+           "syslog": syslog.parse, "cloudtrail": cloudtrail.parse}
 MAPPINGS = Path(__file__).resolve().parents[1] / "mappings"
 BATCH = 10_000
 S, N, B = pa.string(), pa.int64(), pa.binary()

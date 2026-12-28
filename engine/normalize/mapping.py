@@ -19,6 +19,9 @@ def load(path):
         mapping = yaml.safe_load(f)
     index = {}
     for number, rule in enumerate(mapping["events"]):
+        if "name" in rule:                  # for mappings that match any record
+            index[("any", number)] = rule
+            continue
         if "pattern" in rule:
             rule["regex"] = re.compile(rule["pattern"])
             index[("pattern", number)] = rule
@@ -56,6 +59,15 @@ def _utc(value):
 
 CONVERT["utc"] = _utc
 
+def _get(fields, name):
+    """A literal key first (Zeek has "id.orig_h"), else a path into nested objects."""
+    if name in fields:
+        return fields[name]
+    value = fields
+    for part in name.split("."):
+        value = value.get(part) if isinstance(value, dict) else None
+    return value
+
 def _resolve(spec, fields, nulls):
     """Return the value and the record fields it came from."""
     spec = spec if isinstance(spec, dict) else {"field": spec}
@@ -74,7 +86,7 @@ def _resolve(spec, fields, nulls):
         found = {name: str(fields[key]).lower() for name, key in spec["hashes"].items()
                  if fields.get(key) not in nulls}
         return (found or None), set(spec["hashes"].values())
-    value = fields.get(spec["field"])
+    value = _get(fields, spec["field"])
     return (None if value in nulls else value), {spec["field"]}
 
 def _syslog_time(text, year):
@@ -89,8 +101,11 @@ def _syslog_time(text, year):
 
 def _time(fields, spec, declared_offset, year=None):
     """Return the raw text, the field used, UTC, and where the zone came from."""
-    raw = fields.get(spec["field"])
-    out = {"time_raw": None if raw is None else str(raw), "time_field": spec["field"], "time_utc_uncorrected": None,
+    name = spec["field"]
+    if fields.get(name) is None and spec.get("otherwise"):
+        name = spec["otherwise"]
+    raw = fields.get(name)
+    out = {"time_raw": None if raw is None else str(raw), "time_field": name, "time_utc_uncorrected": None,
            "zone_source": None, "precision_ms": spec["precision_ms"]}
     if raw is None:
         return out
@@ -140,7 +155,7 @@ def normalize(record, mapping, file_id, file_sha256, declared_offset=None, log_n
         key = ("stream", stream)
     else:
         key = (str(fields.get("Channel")).lower(), str(fields.get("EventID")))
-    rule = mapping["index"].get(key)
+    rule = mapping["events"][0] if mapping.get("match") == "any" else mapping["index"].get(key)
     if mapping.get("match") == "pattern":
         for candidate in mapping["events"]:
             found = (fields.get("program") == candidate["program"]
@@ -173,7 +188,7 @@ def normalize(record, mapping, file_id, file_sha256, declared_offset=None, log_n
             return Result("rejected", reason=f"missing time field {rule['time']['field']}")
         event.update(time, class_name=rule["class_name"], class_uid=rule["class_uid"],
                      activity=rule["activity"], sensor_id=rule["sensor"], **rule.get("set", {}))
-        used = {"Channel", "EventID", rule["time"]["field"]}
+        used = {"Channel", "EventID", time["time_field"]}
         nulls = [None, "", *rule.get("null_values", [])]
         for target, spec in rule["map"].items():
             value, consumed = _resolve(spec, fields, nulls)
