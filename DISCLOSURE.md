@@ -17,3 +17,4 @@
 - AI: Claude wrote the first version of the CloudTrail parser, mapping and tests.
 - AI: Claude wrote the first version of the sign-in parser, mapping and tests.
 - AI: Claude wrote engine/mapping_docs.py and its test.
+- AI: Claude wrote the Zeek smb_files mapping, epoch_utc converter and add-a-source guide.

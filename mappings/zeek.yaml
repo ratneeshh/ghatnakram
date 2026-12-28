@@ -1,5 +1,5 @@
 source_type: zeek
-version: 3
+version: 4
 schema: ocsf-1.9.0
 match: stream   # @stream in the record, else the file name (conn.log)
 fallback_time: {field: ts, type: epoch, zone: stated, precision_ms: 1}
@@ -91,3 +91,24 @@ events:
       file.size: {field: seen_bytes, type: int}
       file.from_originator: {field: is_orig, type: keep}
       file.hashes: {hashes: {md5: md5, sha1: sha1}, type: keep}
+  - stream: smb_files
+    sensor: zeek
+    class_name: Network File Activity
+    class_uid: 4010
+    activity: Other
+    time: {field: ts, type: epoch, zone: stated, precision_ms: 1}
+    map:
+      network.uid: uid
+      src.ip: {or: [id.orig_h, id_orig_h]}
+      src.port: {or: [id.orig_p, id_orig_p], type: int}
+      dst.ip: {or: [id.resp_h, id_resp_h]}
+      dst.port: {or: [id.resp_p, id_resp_p], type: int}
+      file.action: action
+      file.share: path
+      file.name: name
+      file.path: {join: [path, name]}
+      file.size: {field: size, type: int}
+      file.created: {field: times_created, type: epoch_utc}
+      file.modified: {field: times_modified, type: epoch_utc}
+      file.accessed: {field: times_accessed, type: epoch_utc}
+      file.changed: {field: times_changed, type: epoch_utc}

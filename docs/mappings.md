@@ -369,7 +369,7 @@ DNS Activity (4003), Query. Sensor `sysmon`. Time `UtcTime`, zone stated.
 | `dns.answers_text` | `QueryResults` |
 | `dns.status` | `QueryStatus` |
 
-## zeek (version 3, ocsf-1.9.0)
+## zeek (version 4, ocsf-1.9.0)
 
 ### stream conn
 
@@ -457,3 +457,24 @@ Network File Activity (4010), Other. Sensor `zeek`. Time `ts`, zone stated.
 | `file.size` | `seen_bytes` (int) |
 | `file.from_originator` | `is_orig` (keep) |
 | `file.hashes` | md5: `md5`, sha1: `sha1` (keep) |
+
+### stream smb_files
+
+Network File Activity (4010), Other. Sensor `zeek`. Time `ts`, zone stated.
+
+| Schema field | Source |
+|---|---|
+| `network.uid` | `uid` |
+| `src.ip` | `id.orig_h` else `id_orig_h` |
+| `src.port` | `id.orig_p` else `id_orig_p` (int) |
+| `dst.ip` | `id.resp_h` else `id_resp_h` |
+| `dst.port` | `id.resp_p` else `id_resp_p` (int) |
+| `file.action` | `action` |
+| `file.share` | `path` |
+| `file.name` | `name` |
+| `file.path` | `path` \\ `name` |
+| `file.size` | `size` (int) |
+| `file.created` | `times_created` (epoch_utc) |
+| `file.modified` | `times_modified` (epoch_utc) |
+| `file.accessed` | `times_accessed` (epoch_utc) |
+| `file.changed` | `times_changed` (epoch_utc) |

@@ -6,7 +6,7 @@
   "expected": {
    "event_id": "06cb252a-0b11-51bf-9c62-c32e6e637032",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "0d248daf1b01c85f9cb68f574d75b1ac95bd237a530b35d41c34cc20c918b7b0",
@@ -56,7 +56,7 @@
   "expected": {
    "event_id": "5464a45a-035d-5d9a-b35f-6dba6be1720e",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "8e362d65decbcc8d4d67bc8c51319b3e1dfe2a3db91e0989239e61d0994b4c32",
@@ -114,7 +114,7 @@
   "expected": {
    "event_id": "04a09b73-9b3e-56bb-9d77-051593e4cc1e",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "16b2db1433c163286d545d8ed1667b29020861e47ce36fcc3fb8ab4ff41cae44",
@@ -174,7 +174,7 @@
   "expected": {
    "event_id": "efbedab1-c392-5cd0-8561-696a974fb191",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "f30932f0a9d41663a01b0baf659e06bd1f5beffb4b6a6818e08952c2e73c7292",
@@ -233,7 +233,7 @@
   "expected": {
    "event_id": "41650267-5bb6-59ef-877e-c1e297eec291",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "8f8ffcc6c27e49a29280a673f3084393730d20ee453e444dcb77548f3f19581d",
@@ -285,7 +285,7 @@
   "expected": {
    "event_id": "5380d8c3-6b1a-5ac6-8bae-88827a932cf5",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "87147dab4dc5b67efb96d54c82283b1095444eb733539ba569f206d04f6bf400",
@@ -335,7 +335,7 @@
   "expected": {
    "event_id": "a47b019a-6d0e-5c5c-9e0c-2412f8526dc0",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "7723e20504dde38cfaf6f450b95178d7214ff5f2ae59058157156d39322c2ab1",
@@ -387,7 +387,7 @@
   "expected": {
    "event_id": "a6ed06c8-df00-5702-9cdc-4e280be1a2a0",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "f2d7dea66a00438455f3bbcbff5dd29a2bc7e65e31d7341510ed21a3587b3e4b",
@@ -447,7 +447,7 @@
   "expected": {
    "event_id": "3f6cb047-7d4f-510f-af1b-b12ee6e18b89",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "b2e7ce8e0eb130707d04bb0da4fca439560566e9729c21ad81a35ebde2c60d15",
@@ -506,7 +506,7 @@
   "expected": {
    "event_id": "5348b215-1fe6-5130-b260-0d31acc54bb3",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "8dd79cdbf178038d6bd5927f8fe5ff87f07196172f80fec65325abe5d232d556",
@@ -558,7 +558,7 @@
   "expected": {
    "event_id": "3500abdb-e788-59eb-b62e-ae101d795f17",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "199c040242eaabe54fd8f9edfb9a15e3c2ced8e9e65440415d92952a12cb0cec",
@@ -608,7 +608,7 @@
   "expected": {
    "event_id": "86d0139f-6d7e-5421-87ca-d508869bc689",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "1f9e30486ec054e1247dfd9e8984f615f2a39dc5822eea82ae47dc6846b72603",
@@ -666,7 +666,7 @@
   "expected": {
    "event_id": "c815a3b9-6096-5aa2-8d39-fd57d2e20ab9",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "6cc5c329902db04c07cfc3490383236b40d251ebf15b342a278fcd8d02ed3e51",
@@ -726,7 +726,7 @@
   "expected": {
    "event_id": "a6be4e75-8e48-5fa6-8dc1-be59ad2d03a7",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "d1e3b2c22e4203b58e220481bb7eed7c2d5951e7fe868774ccaf9d184fff6792",
@@ -786,7 +786,7 @@
   "expected": {
    "event_id": "01fb2f6b-6977-5525-8879-df7e711c6fe7",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "807000c226a5ff3f005a9d6dee258e8bf22750e615c42c0a64c39c3263e57fef",
@@ -838,7 +838,7 @@
   "expected": {
    "event_id": "2b2e61ac-8a3a-504f-9e84-07d5d16a30f7",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "ccd397ad56e45df91f5ee5373a687744e0f17e7779266137111c6d5306b109e8",
@@ -886,7 +886,7 @@
   "expected": {
    "event_id": "08bd1548-9463-582b-b656-f57b77e1137b",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "a67061f331fc89eb4405827329a10a0bb21f9f6650bf9be156d68aaf4965a876",
@@ -938,7 +938,7 @@
   "expected": {
    "event_id": "f9be6fed-24d7-52c5-b55b-ab750fafc68a",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "763947eab442986036f8927a5e16a2f3954163fe3f469cfa32df7a855d6de22e",
@@ -998,7 +998,7 @@
   "expected": {
    "event_id": "d822502d-5f5c-55fa-8e02-6073017f954a",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "02db2f3034bd07d692e32cbc5f659e2d230b276bc9139fccbf0f64e2e24fd022",
@@ -1057,7 +1057,7 @@
   "expected": {
    "event_id": "36ac9842-4a1e-5d64-92bb-c26193e9d486",
    "source_type": "zeek",
-   "mapping_version": 3,
+   "mapping_version": 4,
    "evidence_file_id": "golden",
    "locator": "line:1",
    "record_sha256": "15009c23067af81b2ac567fadb72fc581e5c1bc06fdf4ff27225b17e0795b9b9",

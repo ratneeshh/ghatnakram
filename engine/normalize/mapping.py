@@ -58,6 +58,8 @@ def _utc(value):
     return t.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 CONVERT["utc"] = _utc
+# Seconds since 1970 -> the same ISO form.
+CONVERT["epoch_utc"] = lambda v: _utc(datetime.fromtimestamp(float(v), timezone.utc).isoformat())
 # Not every non-zero code is a failed password (some are MFA prompts), so say Error.
 CONVERT["success_if_zero"] = lambda v: "Success" if str(v) == "0" else "Error"
 

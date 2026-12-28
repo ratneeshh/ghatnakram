@@ -31,3 +31,10 @@ class ZeekTest(unittest.TestCase):
         files = run(b'{"ts":1,"md5":"AB","sha1":"CD","is_orig":false}', "files.log").event
         self.assertEqual(files["file.hashes"], {"md5": "ab", "sha1": "cd"})
         self.assertIs(files["file.from_originator"], False)
+
+    def test_smb_files(self):
+        e = run(b'{"ts":1,"path":"\\\\\\\\h\\\\s","name":"a","action":"SMB::FILE_OPEN",'
+                b'"times_created":0.5}', "smb_files.log").event
+        self.assertEqual(e["file.path"], "\\\\h\\s\\a")
+        self.assertEqual(e["file.created"], "1970-01-01T00:00:00.500Z")
+        self.assertIsNone(e["file.modified"])
