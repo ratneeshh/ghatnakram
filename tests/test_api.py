@@ -39,3 +39,18 @@ class ApiTest(unittest.TestCase):
         self.assertEqual(self.c.get(f"{url}/events?mapped=true", headers=self.vw).json()["items"], [])
         raw = self.c.get(f"/api/v1/events/{event['event_id']}/raw", headers=self.vw).json()
         self.assertEqual(raw["raw"], line.decode())
+
+    def test_parse_all_resumes_and_reports_sources(self):
+        cid = self.c.post("/api/v1/cases", json={"title": "s", "examiner": "t"}, headers=self.ex).json()["case_id"]
+        url = f"/api/v1/cases/{cid}"
+        for kind, data in (("netflow", b"synthetic\n"), ("winjson", (
+                b'{"Channel":"Other","EventTime":"2001-02-03 04:00:00","Hostname":"h"}\n'
+                b'{"Channel":"Other","EventTime":"2001-02-03 04:02:00","Hostname":"h"}\n'))):
+            self.c.post(f"{url}/files", headers=self.ex, data={"source_type": kind},
+                        files={"file": (f"synthetic_{kind}", data)})
+        self.assertEqual(len(self.c.post(f"{url}/parse", headers=self.ex).json()["queued"]), 2)
+        left = self.c.get(f"{url}/progress", headers=self.vw).json()
+        self.assertEqual((left["active"], left["not_parsed"], len(left["errors"])), (0, 1, 1))
+        self.assertEqual(len(self.c.post(f"{url}/parse", headers=self.ex).json()["queued"]), 1)
+        (source,) = self.c.get(f"{url}/sources", headers=self.vw).json()["items"]
+        self.assertEqual((source["events"], source["rate"]), (2, [1, 0, 1]))

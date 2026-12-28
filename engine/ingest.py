@@ -127,13 +127,26 @@ def run(job_id, args, actor):
 def parse_file(case_dir, file_id, actor):
     return run(*start(case_dir, file_id, actor))
 
+def pending(case_dir):
+    """Files with no successful parse yet, so a re-run resumes where it stopped."""
+    with vault.open_db(case_dir) as db:
+        db.execute(JOB)
+        rows = db.execute("SELECT file_id FROM evidence_file WHERE file_id NOT IN "
+                          "(SELECT file_id FROM job WHERE state='succeeded') "
+                          "ORDER BY received_at, file_id").fetchall()
+    return [r[0] for r in rows]
+
 def main():
     p = argparse.ArgumentParser(prog="python3 -m engine.ingest")
     p.add_argument("case_dir")
-    p.add_argument("file_id")
+    p.add_argument("file_id", nargs="?", help="leave out to parse all new files")
     p.add_argument("--actor", required=True)
     x = p.parse_args()
-    print(json.dumps(parse_file(x.case_dir, x.file_id, x.actor), indent=2))
+    for file_id in [x.file_id] if x.file_id else pending(x.case_dir):
+        try:
+            print(json.dumps(parse_file(x.case_dir, file_id, x.actor), indent=2))
+        except Exception as e:  # one bad file must not stop the rest
+            print(json.dumps({"file_id": file_id, "state": "failed", "error": str(e)}))
 
 if __name__ == "__main__":
     main()

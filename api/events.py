@@ -1,6 +1,7 @@
 """Parse, job, event, raw-record and coverage routes."""
 import hashlib
 import json
+from datetime import datetime, timedelta
 
 import duckdb
 from fastapi import BackgroundTasks, Depends, Query
@@ -9,6 +10,7 @@ from engine import custody, ingest, vault
 
 def register(app, ApiError, role, examiner, case_path, data_dir):
     running = set()  # file ids being parsed by this server
+    failures = {}    # file id -> why the bulk run could not parse it
 
     def rows(path, sql, args=()):
         if not (path / "events.duckdb").is_file():
@@ -106,3 +108,54 @@ def register(app, ApiError, role, examiner, case_path, data_dir):
             LEFT JOIN reject j USING (file_id, line) GROUP BY r.file_id""")
         keys = ("file_id", "read", "rejected", "mapped", "unmapped", "first", "last")
         return {"items": [dict(zip(keys, r)) for r in found], "next_cursor": None}
+
+    def work_all(path, file_ids, who):
+        for file_id in file_ids:
+            try:
+                ingest.parse_file(path, file_id, who)
+            except Exception as e:
+                failures[file_id] = str(e)
+            finally:
+                running.discard(file_id)
+
+    @app.post("/api/v1/cases/{case_id}/parse", status_code=202)
+    def parse_all(tasks: BackgroundTasks, path=Depends(case_path), who: str = Depends(examiner)):
+        queued = [f for f in ingest.pending(path) if f not in running]
+        running.update(queued)
+        for file_id in queued:
+            failures.pop(file_id, None)
+        tasks.add_task(work_all, path, queued, who)
+        return {"queued": queued}
+
+    @app.get("/api/v1/cases/{case_id}/progress", dependencies=[Depends(role)])
+    def progress(path=Depends(case_path)):
+        waiting = ingest.pending(path)
+        return {"active": len(running.intersection(waiting)), "not_parsed": len(waiting),
+                "errors": {f: failures[f] for f in waiting if f in failures}}
+
+    @app.get("/api/v1/cases/{case_id}/sources", dependencies=[Depends(role)])
+    def sources(path=Depends(case_path)):
+        span = rows(path, "SELECT MIN(time_utc), MAX(time_utc) FROM event")
+        if not span or not span[0][0]:
+            return {"bucket": None, "items": [], "next_cursor": None}
+        first, last = (datetime.fromisoformat(t[:19]) for t in span[0])
+        for bucket, width, step in (("minute", 16, 60), ("hour", 13, 3600), ("day", 10, 86400)):
+            count = int((last - first).total_seconds() // step) + 2
+            if count <= 500:
+                break
+        axis = [] if count > 5000 else list(dict.fromkeys(
+            (first + timedelta(seconds=step * i)).isoformat()[:width] for i in range(count)
+            if (first + timedelta(seconds=step * i)).isoformat()[:width] <= last.isoformat()[:width]))
+        items = {}
+        for source, host, key, n, low, high in rows(path, f"""SELECT source_type, host,
+                substr(time_utc, 1, {width}), COUNT(*), MIN(time_utc), MAX(time_utc)
+                FROM event WHERE time_utc IS NOT NULL GROUP BY 1, 2, 3 ORDER BY 1, 2, 3"""):
+            item = items.setdefault((source, host), {"source_type": source, "host": host,
+                                    "events": 0, "first": low, "last": high, "counts": {}})
+            item["events"] += n
+            item["first"], item["last"] = min(item["first"], low), max(item["last"], high)
+            item["counts"][key] = n
+        for item in items.values():  # empty buckets stay visible as silence
+            found = item.pop("counts")
+            item["rate"] = [found.get(k, 0) for k in axis]
+        return {"bucket": bucket, "items": list(items.values()), "next_cursor": None}
