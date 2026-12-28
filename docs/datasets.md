@@ -15,3 +15,5 @@ Zeek image for PsExec: zeek/zeek@sha256:3e411089767bdcb3c5e6c07c1326d8bbad95a7a5
 auditd: https://github.com/splunk/attack_data (Apache-2.0), files filtered by record type, kept outside this repo.
 
 syslog: Loghub OpenSSH_2k and Linux_2k (research/academic use, cite the Loghub paper), kept outside this repo.
+
+Entra sign-ins: splunk/attack_data T1110.003 (Apache-2.0), two files of 31 records, kept outside this repo.

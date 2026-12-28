@@ -58,6 +58,8 @@ def _utc(value):
     return t.isoformat(timespec="milliseconds").replace("+00:00", "Z")
 
 CONVERT["utc"] = _utc
+# Not every non-zero code is a failed password (some are MFA prompts), so say Error.
+CONVERT["success_if_zero"] = lambda v: "Success" if str(v) == "0" else "Error"
 
 def _get(fields, name):
     """A literal key first (Zeek has "id.orig_h"), else a path into nested objects."""
@@ -102,9 +104,9 @@ def _syslog_time(text, year):
 def _time(fields, spec, declared_offset, year=None):
     """Return the raw text, the field used, UTC, and where the zone came from."""
     name = spec["field"]
-    if fields.get(name) is None and spec.get("otherwise"):
+    if _get(fields, name) is None and spec.get("otherwise"):
         name = spec["otherwise"]
-    raw = fields.get(name)
+    raw = _get(fields, name)
     out = {"time_raw": None if raw is None else str(raw), "time_field": name, "time_utc_uncorrected": None,
            "zone_source": None, "precision_ms": spec["precision_ms"]}
     if raw is None:

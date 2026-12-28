@@ -1,0 +1,28 @@
+source_type: idp_signin
+version: 1
+schema: ocsf-1.9.0
+match: any
+fallback_time: {field: properties.createdDateTime, zone: stated, precision_ms: 1}
+events:
+  - name: sign_in
+    sensor: entra_signin
+    class_name: Authentication
+    class_uid: 3002
+    activity: Logon
+    time: {field: properties.createdDateTime, zone: stated, precision_ms: 1}
+    map:
+      user: properties.userPrincipalName
+      user.id: properties.userId
+      app.name: properties.appDisplayName
+      app.id: properties.appId
+      resource.name: properties.resourceDisplayName
+      src.ip: properties.ipAddress
+      client.app: properties.clientAppUsed
+      user_agent: properties.userAgent
+      src.country: properties.location.countryOrRegion
+      correlation_id: properties.correlationId
+      auth.error_code: properties.status.errorCode
+      auth.failure_reason: properties.status.failureReason
+      status: {field: properties.status.errorCode, type: success_if_zero}
+      auth.mfa_detail: {field: properties.mfaDetail, type: keep}
+      signin.envelope_time: {field: time, type: utc}

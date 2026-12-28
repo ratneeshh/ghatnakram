@@ -15,3 +15,4 @@
 - AI: Claude wrote the first version of the auditd parser, mapping and tests.
 - AI: Claude wrote the first version of the syslog parser, patterns and year handling.
 - AI: Claude wrote the first version of the CloudTrail parser, mapping and tests.
+- AI: Claude wrote the first version of the sign-in parser, mapping and tests.
