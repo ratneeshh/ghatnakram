@@ -20,3 +20,5 @@
 - AI: Claude wrote the Zeek smb_files mapping, epoch_utc converter and add-a-source guide.
 - AI: Claude wrote the bulk parse routes and source health panel.
 - AI: Claude wrote engine/timefix/solver.py, its tests and docs/explain/timefix.md, after the team approved the design.
+- AI: Claude wrote engine/timefix/anchors.py and its tests.
+- AI: Claude wrote engine/timefix/apply.py, the timefix routes and their display.

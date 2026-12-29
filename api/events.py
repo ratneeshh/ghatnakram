@@ -7,6 +7,7 @@ import duckdb
 from fastapi import BackgroundTasks, Depends, Query
 
 from engine import custody, ingest, vault
+from engine.timefix import apply
 
 def register(app, ApiError, role, examiner, case_path, data_dir):
     running = set()  # file ids being parsed by this server
@@ -75,9 +76,22 @@ def register(app, ApiError, role, examiner, case_path, data_dir):
                    ("class_name <> ?", "Unmapped" if mapped else "")]
         used = [(sql, value) for sql, value in filters if value]
         where = "WHERE " + " AND ".join(sql for sql, _ in used) if used else ""
-        found = rows(path, f"SELECT data FROM event {where} ORDER BY time_utc, source_type, "
-                     "file_id, line LIMIT ? OFFSET ?", [v for _, v in used] + [limit + 1, cursor])
-        items = [json.loads(r[0]) for r in found[:limit]]
+        fixed = rows(path, "SELECT 1 FROM information_schema.tables WHERE table_name='correction'")
+        join = ("LEFT JOIN correction c ON c.file_id = e.file_id AND c.host IS NOT DISTINCT FROM e.host"
+                if fixed else "")
+        extra, shift = ("c.offset_ms, c.uncertainty_ms", "COALESCE(c.offset_ms, 0)") if fixed else ("NULL, NULL", "0")
+        found = rows(path, f"""SELECT e.data, {extra} FROM (SELECT * FROM event {where}) e {join}
+                     ORDER BY epoch_ms(TRY_CAST(replace(e.time_utc, 'Z', '') AS TIMESTAMP)) + {shift},
+                     e.source_type, e.file_id, e.line LIMIT ? OFFSET ?""",
+                     [v for _, v in used] + [limit + 1, cursor])
+        items = []
+        for data, offset, uncertainty in found[:limit]:
+            item = json.loads(data)
+            if offset is not None and item.get("time_utc_uncorrected"):
+                t = datetime.fromisoformat(item["time_utc_uncorrected"][:-1]) + timedelta(milliseconds=offset)
+                item["time_corrected"] = t.isoformat(timespec="milliseconds") + "Z"
+                item["uncertainty_ms"] = uncertainty
+            items.append(item)
         for item in items:
             item.pop("unmapped", None)
         return {"items": items, "next_cursor": str(cursor + limit) if len(found) > limit else None}
@@ -159,3 +173,23 @@ def register(app, ApiError, role, examiner, case_path, data_dir):
             found = item.pop("counts")
             item["rate"] = [found.get(k, 0) for k in axis]
         return {"bucket": bucket, "items": list(items.values()), "next_cursor": None}
+
+    @app.post("/api/v1/cases/{case_id}/timefix")
+    def timefix(path=Depends(case_path), who: str = Depends(examiner)):
+        try:
+            return apply.run(path, who)
+        except (ValueError, duckdb.Error) as e:
+            raise ApiError(409, "cannot_reconcile", str(e))
+
+    def stored(path):
+        if not rows(path, "SELECT 1 FROM information_schema.tables WHERE table_name='timefix'"):
+            return {"reference": None, "offsets": [], "conflicts": []}
+        return json.loads(rows(path, "SELECT data FROM timefix")[0][0])
+
+    @app.get("/api/v1/cases/{case_id}/offsets", dependencies=[Depends(role)])
+    def offsets(path=Depends(case_path)):
+        return {"items": stored(path)["offsets"], "next_cursor": None}
+
+    @app.get("/api/v1/cases/{case_id}/conflicts", dependencies=[Depends(role)])
+    def conflicts(path=Depends(case_path)):
+        return {"items": stored(path)["conflicts"], "next_cursor": None}

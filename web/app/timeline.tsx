@@ -15,6 +15,7 @@ export default function Timeline({ api, caseId, files }:
   const [at, setAt] = useState(0);
   const [next, setNext] = useState<string | null>(null);
   const [raw, setRaw] = useState<any>(null);
+  const [fix, setFix] = useState<any>(null);
   const [note, setNote] = useState("");
 
   const run = (task: () => Promise<void>) => task().catch((e) => setNote(e.message));
@@ -44,10 +45,24 @@ export default function Timeline({ api, caseId, files }:
           <input type="checkbox" checked={mapped} onChange={(e) => setMapped(e.target.checked)} /> Mapped only
         </label>
         <button className={box} onClick={() => load(0)}>Show timeline</button>
+        <button className={box} onClick={() => run(async () => {
+          setFix(await api(`/cases/${caseId}/timefix`, { method: "POST" }));
+          await load(0);
+        })}>Reconcile clocks</button>
         <button className={box} disabled={at === 0} onClick={() => load(Math.max(0, at - 50))}>Previous</button>
         <button className={box} disabled={!next} onClick={() => load(Number(next))}>Next</button>
       </div>
       {note && <p className="break-all">{note}</p>}
+      {fix && (
+        <div className="rounded border p-2 text-xs">
+          <p>Reference: {fix.reference} · conflicts: {fix.conflicts.length}</p>
+          {fix.offsets.map((o: any) => (
+            <p key={o.clock}>{o.clock}: {o.status}, {o.low_ms ?? "?"} to {o.high_ms ?? "?"} ms, {o.anchors} anchors
+              {o.anchor_span_ms !== null && o.anchor_span_ms < 60000 && " · all within a minute, so a steady offset is not established"}</p>
+          ))}
+          {fix.conflicts.map((c: any, i: number) => <p key={i}>{c.kind}: {c.events.join(", ")}</p>)}
+        </div>
+      )}
       {raw && (
         <div className="rounded border p-2 text-xs">
           <p>{raw.locator} · SHA-256 {raw.record_sha256}</p>
@@ -59,7 +74,10 @@ export default function Timeline({ api, caseId, files }:
           {events.map((e) => (
             <tr key={e.event_id} className="cursor-pointer border-t align-top"
               onClick={() => run(async () => setRaw(await api(`/events/${e.event_id}/raw`)))}>
-              <td className="pr-2">{e.time_utc_uncorrected}</td>
+              <td className="pr-2">
+                {e.time_corrected ? `${e.time_corrected} ±${e.uncertainty_ms} ms` : e.time_utc_uncorrected}
+                {e.time_corrected && <span className="block opacity-60">raw {e.time_utc_uncorrected}</span>}
+              </td>
               <td className="pr-2">{show(e.host)}</td>
               <td className="pr-2">{e.class_name}{e.status ? ` · ${e.status}` : ""}{e.year_source === "assumed" ? " · year assumed" : ""}</td>
               <td className="break-all">{show(e["process.command_line"] ?? e["process.path"] ?? e["api.operation"] ?? e["dns.query"] ?? e["http.uri"] ?? e["tls.server_name"] ?? e["file.name"] ?? e["file.path"] ?? e["registry.key"] ?? e["service.name"] ?? e.user ?? e["dst.ip"])}</td>
