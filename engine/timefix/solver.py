@@ -63,7 +63,11 @@ class Solution:
     def order(self, a, b):
         """a and b are (clock, recorded_ms, precision_ms). Is a before b?"""
         (clock_a, ta, pa), (clock_b, tb, pb) = a, b
-        up, down = self.dist[clock_a][clock_b], self.dist[clock_b][clock_a]
+        if clock_a == clock_b:           # one clock needs no correction between its records
+            up = down = 0
+        else:                            # a clock the solver never saw has no bounds
+            up = self.dist.get(clock_a, {}).get(clock_b)
+            down = self.dist.get(clock_b, {}).get(clock_a)
         if down is not None and (tb - ta) - down - pa > 0:
             return "before"
         if up is not None and (tb - ta) + up + pb < 0:

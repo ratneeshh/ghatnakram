@@ -22,3 +22,5 @@
 - AI: Claude wrote engine/timefix/solver.py, its tests and docs/explain/timefix.md, after the team approved the design.
 - AI: Claude wrote engine/timefix/anchors.py and its tests.
 - AI: Claude wrote engine/timefix/apply.py, the timefix routes and their display.
+- AI: Claude wrote testset/time_eval.py.
+- AI: Claude wrote testset/time_eval.py.

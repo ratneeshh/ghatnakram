@@ -46,3 +46,8 @@ class SolverTest(unittest.TestCase):
             for clock, true in offsets.items():
                 low, high = s.bounds(clock)
                 self.assertTrue((low is None or low <= true) and (high is None or true <= high))
+
+    def test_clock_unknown_to_the_solver(self):
+        s = solve(anchor("a", 0, "b", 0, -10, 10, 4, "x"), "a")
+        self.assertEqual(s.order(("new", 0, 1), ("a", 10**9, 1)), "cannot tell")
+        self.assertEqual(s.order(("new", 0, 1), ("new", 10, 1)), "before")
