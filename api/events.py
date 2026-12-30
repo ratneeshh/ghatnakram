@@ -87,7 +87,7 @@ def register(app, ApiError, role, examiner, case_path, data_dir):
         items = []
         for data, offset, uncertainty in found[:limit]:
             item = json.loads(data)
-            if offset is not None and item.get("time_utc_uncorrected"):
+            if offset is not None and item.get("zone_source") != "assumed" and item.get("time_utc_uncorrected"):
                 t = datetime.fromisoformat(item["time_utc_uncorrected"][:-1]) + timedelta(milliseconds=offset)
                 item["time_corrected"] = t.isoformat(timespec="milliseconds") + "Z"
                 item["uncertainty_ms"] = uncertainty

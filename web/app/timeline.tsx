@@ -77,10 +77,11 @@ export default function Timeline({ api, caseId, files }:
               <td className="pr-2">
                 {e.time_corrected ? `${e.time_corrected} ±${e.uncertainty_ms} ms` : e.time_utc_uncorrected}
                 {e.time_corrected && <span className="block opacity-60">raw {e.time_utc_uncorrected}</span>}
+                {e.zone_source === "assumed" && <span className="block font-bold">time zone assumed: may be hours off</span>}
               </td>
               <td className="pr-2">{show(e.host)}</td>
               <td className="pr-2">{e.class_name}{e.status ? ` · ${e.status}` : ""}{e.year_source === "assumed" ? " · year assumed" : ""}</td>
-              <td className="break-all">{show(e["process.command_line"] ?? e["process.path"] ?? e["api.operation"] ?? e["dns.query"] ?? e["http.uri"] ?? e["tls.server_name"] ?? e["file.name"] ?? e["file.path"] ?? e["registry.key"] ?? e["service.name"] ?? e.user ?? e["dst.ip"])}</td>
+              <td className="break-all"><div className="line-clamp-3">{show(e["process.command_line"] ?? e["process.path"] ?? e["api.operation"] ?? e["dns.query"] ?? e["http.uri"] ?? e["tls.server_name"] ?? e["file.name"] ?? e["file.path"] ?? e["registry.key"] ?? e["service.name"] ?? e.user ?? e["dst.ip"])}</div></td>
             </tr>
           ))}
         </tbody>
