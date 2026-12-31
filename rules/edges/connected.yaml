@@ -1,0 +1,6 @@
+id: connected
+causal: true
+sentence: connected to
+event: {class_name: Network Activity, activity: Open}
+from: {type: process, key: [host, process.uid], label: process.path}
+to: {type: endpoint, key: [dst.ip, dst.port], label: dst.ip}

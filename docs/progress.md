@@ -10,3 +10,4 @@ Phase 0, partial.
 - Zeek conn/dns mapped. PsExec: 12 Zeek conns, 8 Sysmon 3, 11 matches, median -0.506 s through the pipeline.
 - winjson mapping v4 (18 entries): APT29 day 1 83257 mapped, 112824 unmapped, 0 rejected; PsExec 2237 mapped, 0 rejected.
 - Phase 3 evaluation (PsExec, injected offsets >= 3 min): plain sort 46-57% of cross-clock pairs correct; ours 94-98% correct, 0 wrong, rest cannot tell.
+- Phase 4 step 1: APT29 day 1 graph: 2149 nodes; from the seed it reaches sdclt/control, sdelete, accessChk and a Startup shortcut. 32 links rejected for order (not yet examined).

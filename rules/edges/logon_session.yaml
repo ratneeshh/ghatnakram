@@ -1,0 +1,7 @@
+id: logon_session
+causal: true
+sentence: opened the session that ran
+cause: {class_name: Authentication, activity: Logon, has: logon.type, join: [host, session_id]}
+effect: {class_name: Process Activity, activity: Launch, join: [host, session_id]}
+from: {type: session, key: [host, session_id], label: user}
+to: {type: process, key: [host, process.uid], label: process.path}

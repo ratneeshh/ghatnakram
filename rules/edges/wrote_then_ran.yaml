@@ -1,0 +1,8 @@
+id: wrote_then_ran
+causal: true
+sentence: was later run as
+match: path only, weaker than a hash match
+cause: {class_name: File System Activity, activity: Create, join: [host, file.path]}
+effect: {class_name: Process Activity, activity: Launch, join: [host, process.path]}
+from: {type: file, key: [host, file.path], label: file.path}
+to: {type: process, key: [host, process.uid], label: process.path}

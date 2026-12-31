@@ -24,3 +24,4 @@
 - AI: Claude wrote engine/timefix/apply.py, the timefix routes and their display.
 - AI: Claude wrote testset/time_eval.py.
 - AI: Claude wrote testset/time_eval.py.
+- AI: Claude wrote engine/link, the first five edge rules and their tests.

@@ -1,0 +1,6 @@
+id: wrote
+causal: true
+sentence: wrote
+event: {class_name: File System Activity, activity: Create}
+from: {type: process, key: [host, process.uid], label: process.path}
+to: {type: file, key: [host, file.path], label: file.path}

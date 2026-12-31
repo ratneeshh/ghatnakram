@@ -1,0 +1,6 @@
+id: spawned
+causal: true
+sentence: started
+event: {class_name: Process Activity, activity: Launch}
+from: {type: process, key: [host, process.parent_uid], label: process.parent_path}
+to: {type: process, key: [host, process.uid], label: process.path}
